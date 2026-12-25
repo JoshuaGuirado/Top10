@@ -66,7 +66,7 @@ test("perguntas não repetem as cartas do Patozi (mesma resposta e mesmo assunto
 
 test("rodada: é mais, é menos, a faixa fecha e quem crava leva o ponto", () => {
   r(`var pq = [{ id: "t/0", tema: "t", resposta: 8849, texto: ["a", "b", "c"], unidade: null }, { id: "t/1", tema: "t", resposta: 5, texto: ["a", "b", "c"], unidade: null }];
-     var s = czNovaPartida({ jogadores: ["Ana", "Beto", "Caio"], perguntas: pq });`);
+     var s = czNovaPartida({ jogadores: ["Ana", "Beto", "Caio"], perguntas: pq, inicio: 0 });`);
   assert.equal(r("s.atual.vez"), 0, "a primeira rodada começa com o primeiro jogador");
   assert.equal(r("czChutar(s, 4000)"), "mais");
   assert.equal(r("s.atual.vez"), 1, "passa a vez");
@@ -91,7 +91,7 @@ test("rodada: é mais, é menos, a faixa fecha e quem crava leva o ponto", () =>
 });
 
 test("a rodada não avança sem alguém cravar; com 3 chutes de cada sem cravar, acaba sem ponto", () => {
-  r(`var s2 = czNovaPartida({ jogadores: ["A", "B"], perguntas: [pq[0], pq[1]] });`);
+  r(`var s2 = czNovaPartida({ jogadores: ["A", "B"], perguntas: [pq[0], pq[1]], inicio: 0 });`);
   assert.equal(r("czProxima(s2)"), false);
   assert.equal(r("s2.rodada"), 0);
   assert.equal(r("czLimiteRodada(s2)"), 6, "3 chutes para cada um");
@@ -189,7 +189,7 @@ test("Cravazi do dia: 5 perguntas, iguais em todo aparelho, e o dia 1 não muda"
 });
 
 test("online: jogadores com id e skin, seq sobe a cada jogada e a vez passa de quem saiu", () => {
-  r(`var on = czNovaPartida({ jogadores: [{ nome: "Ana", id: "a", skin: { presetId: "mario", avatar: {} } }, { nome: "Beto", id: "b" }], perguntas: [pq[0]] });`);
+  r(`var on = czNovaPartida({ jogadores: [{ nome: "Ana", id: "a", skin: { presetId: "mario", avatar: {} } }, { nome: "Beto", id: "b" }], perguntas: [pq[0]], inicio: 0 });`);
   assert.equal(r("on.jogadores[0].id"), "a");
   assert.equal(r("on.jogadores[0].skin.presetId"), "mario");
   assert.equal(r("on.seq"), 0);
@@ -202,4 +202,17 @@ test("online: jogadores com id e skin, seq sobe a cada jogada e a vez passa de q
   r("czChutar(on, 8849)");
   assert.equal(r("czPassarVez(on)"), false, "depois de cravar não tem vez para passar");
   assert.equal(r("czPlacar(on)[0].skin.presetId"), "mario", "o placar leva a skin");
+});
+
+test("quem começa a partida é sorteado (não sempre o primeiro/anfitrião) e a vez de começar gira a cada rodada", () => {
+  const comecos = new Set();
+  for (let i = 0; i < 60; i++) comecos.add(r(`czNovaPartida({ jogadores: ["A", "B", "C"], perguntas: [pq[0], pq[1], pq[2]] }).atual.vez`));
+  assert.equal(comecos.size, 3, "em 60 partidas, cada um dos 3 começou alguma vez");
+  // Começou o 3º (inicio 2): na rodada seguinte começa o 1º, depois o 2º.
+  r(`var gira = czNovaPartida({ jogadores: ["A", "B", "C"], perguntas: [pq[0], pq[1], pq[2]], inicio: 2 });`);
+  assert.equal(r("gira.atual.vez"), 2);
+  r("gira.rodada = 1; czComecarRodada(gira);");
+  assert.equal(r("gira.atual.vez"), 0);
+  r("gira.rodada = 2; czComecarRodada(gira);");
+  assert.equal(r("gira.atual.vez"), 1);
 });

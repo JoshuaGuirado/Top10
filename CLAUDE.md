@@ -52,6 +52,9 @@
   `gamezi_liga_ranking` do banco). Tabelas `gamezi_ligas`/`gamezi_liga_membros` só pelas funções `gamezi_liga_*`. Jogo novo
   com desafio do dia: pôr o dia 1 e o máximo em `gamezi_liga_ranking` e na visão `gamezi_uso` (schema.sql) e no
   `tests/supabase-falso.js`. Métricas: `gameziEvento` (Vercel) e a visão `gamezi_uso` (painel do Supabase).
+- Quem começa a partida com vez de jogar (Topzi online, Cravazi com a turma e online, Patozi) é SORTEADO a cada partida,
+  nunca sempre o anfitrião (o dono pediu; sorteio por partida, não por rodada). No Cravazi a vez de começar continua girando
+  a cada rodada a partir do sorteado (`inicio` em `czNovaPartida`); no Patozi quem perde abre a rodada seguinte.
 - Desafio do dia de qualquer jogo: sem nome para o ranking, o nome é pedido **antes** de começar (`gameziNomeAntesDoDia`, em
   `gamezi-ranking.js`). Nunca mandar "Jogador" ou "Pato" para o ranking; sem nome, não manda.
 - Tabelas do banco sempre com o nome do jogo na frente: `topzi_*` (perfis, salas, sala_jogadores, partidas) e `patozi_*`.
