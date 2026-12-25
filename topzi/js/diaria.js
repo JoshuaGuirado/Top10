@@ -21,6 +21,7 @@ const DAILY_POOLS = [
   { from: 10, size: 647 }, // 100 listas novas de 10 (data/listas-n7.js e listas-n8.js)
   { from: 43, size: 694 }, // 47 listas novas de 10 (data/listas-n14.js, 15 delas de inglês), a partir de 12/11/2026
   { from: 45, size: 712 }, // 18 listas novas de 10 de inglês (data/listas-n15.js), a partir de 14/11/2026
+  { from: 87, size: 725 }, // 13 listas novas de 10 de pop (data/listas-n16.js), a partir de 26/12/2026
 ];
 
 // O mesmo para o Top 30 e o Top 50 do dia (o dia aqui é o número deles, que começa em 14/11/2026). Listas novas de
