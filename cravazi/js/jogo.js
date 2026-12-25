@@ -61,7 +61,10 @@ function czNovaPartida(opcoes) {
     return typeof j === "string" ? { nome: j, pontos: 0 } : { nome: j.nome, id: j.id || null, skin: j.skin || null, pontos: 0 };
   });
   var perguntas = opcoes.perguntas || czSortear(opcoes.rodadas, opcoes.vistas, opcoes.rnd);
-  var s = { jogadores: jogadores, perguntas: perguntas, rodada: 0, fim: false, rodadas: [], seq: 0 };
+  // Quem começa a partida é sorteado (e não sempre o primeiro da lista, que no online é o anfitrião); depois a vez de
+  // começar passa para o próximo a cada rodada.
+  var inicio = typeof opcoes.inicio === "number" ? opcoes.inicio : Math.floor((opcoes.rnd || Math.random)() * jogadores.length);
+  var s = { jogadores: jogadores, perguntas: perguntas, rodada: 0, inicio: inicio % jogadores.length, fim: false, rodadas: [], seq: 0 };
   czComecarRodada(s);
   return s;
 }
@@ -83,7 +86,7 @@ function czComecarRodada(s) {
     pergunta: s.perguntas[s.rodada],
     baixo: 0, // a resposta é maior que isto
     alto: null, // e menor que isto (null: sem limite ainda)
-    vez: s.rodada % s.jogadores.length, // quem começa muda a cada rodada
+    vez: ((s.inicio || 0) + s.rodada) % s.jogadores.length, // quem começa muda a cada rodada, a partir do sorteado
     chutes: [], // { jogador, valor, dica: "mais" | "menos" | "cravou" }
     vencedor: null,
     esgotou: false, // acabaram os chutes sem ninguém cravar

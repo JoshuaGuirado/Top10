@@ -71,9 +71,15 @@ const server = http.createServer((req, res) => {
 
   await A.click("#lobby-start");
   await B.waitForSelector("#screen-game:not([hidden])", { timeout: 5000 });
+  await A.waitForTimeout(400);
   assert.equal(await B.textContent("#game-title"), suggested);
-  assert.equal(await B.isDisabled("#guess"), true, "convidada não joga na vez do anfitrião");
-  step("partida começa nos dois aparelhos");
+  // Quem começa é sorteado a cada partida (não é mais sempre o anfitrião): só um dos dois pode jogar agora.
+  const aJoga = !(await A.isDisabled("#guess")), bJoga = !(await B.isDisabled("#guess"));
+  assert.ok(aJoga !== bJoga, "só quem está na vez joga");
+  assert.equal(await A.evaluate(() => game.turn), await B.evaluate(() => game.turn), "a vez sorteada é a mesma nos dois");
+  // Se a convidada foi sorteada, ela erra um palpite (não vale ponto) e o resto segue como se o anfitrião começasse.
+  if (bJoga) await guess(B, "Zzxqw");
+  step(`partida começa nos dois aparelhos (sorteio: começou ${aJoga ? "o anfitrião" : "a convidada"})`);
 
   const items = await A.evaluate(() => game.list.items.map((x) => x.split("|")[0]));
   await guess(A, items[9]);
@@ -112,9 +118,13 @@ const server = http.createServer((req, res) => {
   await A.waitForTimeout(300);
   await A.click("#lobby-start");
   await B.waitForSelector("#screen-game:not([hidden])", { timeout: 5000 });
-  await guess(A, "xpto");
-  await B.click("#hint-btn");
-  await B.click("#board li.pickable >> nth=-1");
+  await A.waitForTimeout(400);
+  // Equipe contra a lista: quem está na vez (sorteado) erra, e quem estiver na vez depois troca uma vida por uma dica.
+  const daVez = async () => ((await A.isDisabled("#guess")) ? B : A);
+  await guess(await daVez(), "xpto");
+  const dica = await daVez();
+  await dica.click("#hint-btn");
+  await dica.click("#board li.pickable >> nth=-1");
   await A.waitForTimeout(800);
   assert.equal(await A.evaluate(() => game.lives), await B.evaluate(() => game.lives));
   step("equipe contra a lista: erro e dica da convidada valem para todos");

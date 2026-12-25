@@ -66,8 +66,9 @@ function startGame(list, opts = {}) {
     endedAt: null,
   };
   if (online) game.me = gamePlayers.findIndex((p) => p.uid === myId());
-  // Quem começa: escolhido na tela de jogadores ou sorteado (no Times, o time dele começa e ele abre a vez).
-  const first = !daily && !online && gamePlayers.length > 1 ? pickStarter(gamePlayers.length) : 0;
+  // Quem começa: escolhido na tela de jogadores ou sorteado (no Times, o time dele começa e ele abre a vez). Online é
+  // sempre sorteado a cada partida, e não mais o anfitrião (o dono pediu; o anfitrião sorteia e manda para todos).
+  const first = daily || gamePlayers.length < 2 ? 0 : online ? Math.floor(Math.random() * gamePlayers.length) : pickStarter(gamePlayers.length);
   if (teams) {
     const team = gamePlayers[first].team;
     game.nextOf[team] = Math.max(0, game.members[team].indexOf(first));
@@ -76,7 +77,7 @@ function startGame(list, opts = {}) {
 
   resetIdeas();
   setupGameScreen();
-  const drawn = !daily && !online && gamePlayers.length > 1 && starterChoice() === "random";
+  const drawn = !daily && gamePlayers.length > 1 && (online || starterChoice() === "random");
   setFeedback(drawn ? [["start.drawn", { name: gamePlayers[game.turn].name }]] : "", "info");
   show("game");
   renderGame();
