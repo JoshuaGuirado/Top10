@@ -102,12 +102,12 @@ function dailyShareText(num, res, size = 10) {
   const won = res.score > res.total / 2;
   // No Top 50, uma linha de quadradinhos para cada 10 itens (no Top 30 também), para caber na mensagem.
   const squares = res.found.map((f, i) => (f ? "■" : "□") + (size > 10 && i % 10 === 9 && i < res.found.length - 1 ? "\n" : "")).join("");
-  const lives = t("daily.livesShare", { a: Math.max(0, res.lives), b: res.maxLives });
+  const lives = res.lives == null ? "" : ` · ${t("daily.livesShare", { a: Math.max(0, res.lives), b: res.maxLives })}`;
   return [
     `Topzi · ${dailyTag(num, size)}`,
     list ? listTitle(list) : "",
     squares,
-    `${t("daily.ptsOf", { a: res.score, b: res.total })} · ${lives}${res.hints ? ` · ${t("rs.hints", { n: res.hints })}` : ""}`,
+    `${t("daily.ptsOf", { a: res.score, b: res.total })}${lives}${res.hints ? ` · ${t("rs.hints", { n: res.hints })}` : ""}`,
     won ? t("daily.iWon") : t("rs.lose.all"),
     siteUrl(),
   ].filter(Boolean).join("\n");

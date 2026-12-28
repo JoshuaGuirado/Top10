@@ -19,9 +19,9 @@ function startGame(list, opts = {}) {
   const roster = daily ? [players[0]] : online ? online.roster : players.slice(0, playerCount);
   // Morte súbita: uma vida para cada um, com ou sem a opção de vidas ligada.
   const sudden = !daily && !!mode().sudden;
-  // Desafio do dia: 3 vidas no Top 10, 6 no Top 30 e 10 no Top 50 (as mesmas do modo equipe).
+  // Desafio do dia (Top 10, 30 e 50, todos os dias): sem vidas, o dono pediu. Acaba ao achar tudo, passar ou encerrar.
   const lives = daily ? TEAM_LIVES[n] || 3 : sudden ? 1 : TEAM_LIVES[n] || Math.max(3, Math.round(n / 5));
-  const withLives = daily || sudden ? true : online ? !!online.lives : livesOn();
+  const withLives = daily ? false : sudden ? true : online ? !!online.lives : livesOn();
   // Fora do modo equipe, cada jogador tem as próprias vidas.
   const ownLives = withLives && !vsList;
   const gamePlayers = roster.map((p, i) => ({
