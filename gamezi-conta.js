@@ -100,31 +100,128 @@ function gameziDesafiosFeitos(d) {
   return out;
 }
 
+// ───────────── sequência (dias seguidos) ─────────────
+// A regra é uma só, no portal e em todos os jogos: dia jogado no próprio dia conta sempre; dia jogado atrasado recupera a
+// sequência, mas só 1 por semana (segunda a domingo, como nas ligas, pela data em que foi jogado). Cada resultado do dia
+// guarda em `em` quando foi jogado (gameziMarcarDia). Resultado sem `em` é de antes da regra e conta como no dia.
+// Os dias aqui são "dias desde 1970" na data do aparelho.
+
+function gameziSemana(dia) {
+  return Math.floor((dia + 3) / 7); // 1º/1/1970 foi quinta; a semana vira na segunda
+}
+
+// Anota no resultado o dia em que a partida COMEÇOU (tempo de jogo e 10 minutos de folga: quem vira a meia-noite não perde).
+function gameziMarcarDia(reg, agora) {
+  var fim = agora ? agora.getTime() : Date.now();
+  if (reg.em === undefined) reg.em = gameziHojeUTC(new Date(fim - (reg.ms || 0) - 6e5)) / 864e5;
+  return reg;
+}
+
+// Semana em que o dia foi recuperado, ou null se foi jogado no próprio dia.
+function gameziSemanaDoAtraso(reg, dia) {
+  return reg && typeof reg.em === "number" && reg.em > dia ? gameziSemana(reg.em) : null;
+}
+
+// Põe um resultado em dias ({ dia: true (em dia) ou [semanas em que foi recuperado] }).
+function gameziPorDia(dias, dia, reg) {
+  var semana = gameziSemanaDoAtraso(reg, dia);
+  if (semana === null) dias[dia] = true;
+  else if (dias[dia] !== true) dias[dia] = (dias[dia] || []).concat(semana);
+}
+
+// Conta para trás a partir de hoje (ou de ontem, se ainda não jogou hoje).
+// { dias, recuperados: [dia…], semanas: { semana: true }, limite: dia que ficou de fora porque a semana já tinha usado a
+//   recuperação (ou null), falta: primeiro dia sem jogar (ou null) }
+function gameziContarDias(dias, hoje) {
+  var r = { dias: 0, recuperados: [], semanas: {}, limite: null, falta: null };
+  for (var k = dias[hoje] ? hoje : hoje - 1; ; k--) {
+    if (!dias[k]) { r.falta = k; return r; }
+    if (dias[k] !== true) {
+      var livre = dias[k].filter(function (s) { return !r.semanas[s]; })[0];
+      if (livre === undefined) { r.limite = k; return r; }
+      r.semanas[livre] = true;
+      r.recuperados.push(k);
+    }
+    r.dias++;
+  }
+}
+
+// Todos os desafios do dia de todos os jogos, por dia.
+function gameziDiasJogados(d) {
+  d = d || gameziDadosLocais();
+  var feitos = gameziDesafiosFeitos(d), dias = {};
+  Object.keys(feitos).forEach(function (j) {
+    var reg = j === "topzi" ? d.topzi.diaria : (d[j] || {}).diario;
+    feitos[j].forEach(function (n) { gameziPorDia(dias, GAMEZI_INICIO[j] / 864e5 + n - 1, reg[n]); });
+  });
+  return dias;
+}
+
 // Sequência do Gamezi: dias seguidos, até hoje (ou até ontem, se ainda não jogou hoje), com pelo menos um desafio do
 // dia de qualquer jogo. { dias, jogouHoje, hoje: quantos jogos já fez hoje }
 function gameziSequenciaAtual(d, quando) {
-  var feitos = gameziDesafiosFeitos(d), dias = {}, hoje = gameziHojeUTC(quando) / 864e5, deHoje = 0;
-  Object.keys(feitos).forEach(function (j) {
-    feitos[j].forEach(function (n) {
-      var dia = GAMEZI_INICIO[j] / 864e5 + n - 1;
-      dias[dia] = true;
-      if (dia === hoje) deHoje++;
-    });
-  });
-  var n = 0, k = dias[hoje] ? hoje : hoje - 1;
-  while (dias[k]) { n++; k--; }
-  return { dias: n, jogouHoje: !!dias[hoje], hoje: deHoje };
+  var dias = gameziDiasJogados(d), hoje = gameziHojeUTC(quando) / 864e5, feitos = gameziDesafiosFeitos(d), deHoje = 0;
+  Object.keys(feitos).forEach(function (j) { if (feitos[j].indexOf(gameziDiaDe(j, quando)) >= 0) deHoje++; });
+  return { dias: gameziContarDias(dias, hoje).dias, jogouHoje: !!dias[hoje], hoje: deHoje };
 }
 
-// Maior sequência de dias seguidos numa lista de números de dia.
-function gameziSequencia(dias) {
+// Dá para salvar a sequência jogando um dia que faltou? Só um dos últimos 7 dias, com a recuperação da semana livre e pelo
+// menos 2 dias seguidos antes dele. { dia: número da Lista do dia do Topzi, data, dias: como a sequência fica } ou null.
+function gameziRecuperavel(d, quando) {
+  var dias = gameziDiasJogados(d), hoje = gameziHojeUTC(quando) / 864e5, agora = gameziContarDias(dias, hoje), falta = agora.falta;
+  if (falta === null || falta < hoje - 7 || agora.semanas[gameziSemana(hoje)]) return null;
+  dias[falta] = [gameziSemana(hoje)];
+  var depois = gameziContarDias(dias, hoje).dias;
+  if (depois < agora.dias + 3) return null;
+  return { dia: falta - GAMEZI_INICIO.topzi / 864e5 + 1, data: new Date(falta * 864e5), dias: depois };
+}
+
+// Sequência de um jogo só. regs: { número do dia: resultado }; hojeNum: o número do dia de hoje nesse jogo.
+function gameziSequenciaDoJogo(regs, hojeNum) {
+  var hoje = gameziHojeUTC() / 864e5, dias = {};
+  Object.keys(regs).forEach(function (n) { gameziPorDia(dias, hoje - hojeNum + Number(n), regs[n]); });
+  return gameziContarDias(dias, hoje);
+}
+
+// Maior sequência numa lista de números de dia. Com regs (os resultados) e inicio (dia 1 do jogo, em dias desde 1970),
+// vale a regra de 1 recuperado por semana.
+function gameziSequencia(dias, regs, inicio) {
   var ord = dias.map(Number).filter(function (n) { return n >= 1; }).sort(function (a, b) { return a - b; });
-  var melhor = 0, atual = 0;
+  var melhor = 0, desde = 0, usadas = {}; // usadas: { semana: posição do último recuperado nela }
   for (var i = 0; i < ord.length; i++) {
-    atual = i && ord[i - 1] === ord[i] - 1 ? atual + 1 : ord[i - 1] === ord[i] ? atual : 1;
-    melhor = Math.max(melhor, atual);
+    if (i && ord[i - 1] !== ord[i] - 1) desde = i;
+    var semana = regs ? gameziSemanaDoAtraso(regs[ord[i]], inicio + ord[i] - 1) : null;
+    if (semana !== null) {
+      if (usadas[semana] >= desde) desde = usadas[semana] + 1;
+      usadas[semana] = i;
+    }
+    melhor = Math.max(melhor, i - desde + 1);
   }
   return melhor;
+}
+
+var GAMEZI_AVISO_ATRASO = {
+  sim: ["🔥 Dia recuperado! Sequência: {n} dias. Dá para recuperar 1 dia por semana.", "🔥 Day recovered! Streak: {n} days. You can recover 1 day per week.", "🔥 ¡Día recuperado! Racha: {n} días. Puedes recuperar 1 día por semana."],
+  nao: ["Este dia não entrou na sequência 🔥: só dá para recuperar 1 por semana.", "This day didn't count for your streak 🔥: you can only recover 1 per week.", "Este día no entró en la racha 🔥: solo se puede recuperar 1 por semana."],
+};
+
+// Terminou um desafio de um dia que já passou: diz se ele recuperou a sequência (do Gamezi ou do próprio jogo).
+// Chamar depois de guardar o resultado. Devolve "sim", "nao" ou null (não mexeu com a sequência: não diz nada).
+function gameziAvisarAtraso(regs, num, hojeNum, l) {
+  if (num >= hojeNum) return null;
+  var hoje = gameziHojeUTC() / 864e5, dia = hoje - hojeNum + num;
+  var contas = [gameziContarDias(gameziDiasJogados(), hoje), gameziSequenciaDoJogo(regs, hojeNum)];
+  var boa = contas.filter(function (c) { return c.dias > 1 && c.recuperados.indexOf(dia) >= 0; })[0];
+  var qual = boa ? "sim" : contas.some(function (c) { return c.limite === dia; }) ? "nao" : null;
+  if (!qual || typeof document === "undefined") return qual;
+  var i = Math.max(0, ["pt", "en", "es"].indexOf(l)), el = document.createElement("p");
+  el.className = "gz-aviso";
+  el.setAttribute("role", "status");
+  el.style.cssText = "position:fixed;z-index:60;left:50%;bottom:18px;transform:translateX(-50%);margin:0;box-sizing:border-box;width:max-content;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:14px;background:var(--fg,#141414);color:var(--bg,#fff);font-weight:700;font-size:.92rem;line-height:1.35;text-align:center;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.3)";
+  el.textContent = GAMEZI_AVISO_ATRASO[qual][i].replace("{n}", boa ? boa.dias : "");
+  document.body.appendChild(el);
+  setTimeout(function () { el.remove(); }, 7000);
+  return qual;
 }
 
 var GAMEZI_CONQUISTAS = [
@@ -160,12 +257,12 @@ function gameziProgresso(d) {
   // Os jogos do kit (Emojizi, Contazi, Memorizi, Fotozi, Censurazi, Corzi) contam do mesmo jeito: partidas em stats e dias em diario.
   var novos = ["emojizi", "contazi", "memorizi", "fotozi", "censurazi", "corzi"].map(function (j) {
     var st = (d[j] && d[j].stats) || {};
-    return { partidas: st.partidas || 0, dias: Object.keys((d[j] && d[j].diario) || {}) };
+    return { partidas: st.partidas || 0, dias: Object.keys((d[j] && d[j].diario) || {}), reg: d[j] && d[j].diario, inicio: GAMEZI_INICIO[j] / 864e5 };
   });
   var p = {
     partidas: (tz.games || 0) + (pz.partidas || 0) + (dz.partidas || 0) + (mm.partidas || 0) + (cz.partidas || 0) + (tm.partidas || 0) + novos.reduce(function (n, j) { return n + j.partidas; }, 0),
     desafios: diasTopzi.length + diasPatozi.length + diasDatazi.length + diasMais.length + diasCravazi.length + diasTamanhozi.length + novos.reduce(function (n, j) { return n + j.dias.length; }, 0),
-    sequencia: Math.max.apply(null, [gameziSequencia(diasTopzi), gameziSequencia(diasPatozi), gameziSequencia(diasDatazi), gameziSequencia(diasMais), gameziSequencia(diasCravazi), gameziSequencia(diasTamanhozi)].concat(novos.map(function (j) { return gameziSequencia(j.dias); }))),
+    sequencia: Math.max.apply(null, [gameziSequencia(diasTopzi, (d.topzi || {}).diaria, GAMEZI_INICIO.topzi / 864e5), gameziSequencia(diasPatozi, (d.patozi || {}).diario, GAMEZI_INICIO.patozi / 864e5), gameziSequencia(diasDatazi, (d.datazi || {}).diario, GAMEZI_INICIO.datazi / 864e5), gameziSequencia(diasMais, (d.maisoumenozi || {}).diario, GAMEZI_INICIO.maisoumenozi / 864e5), gameziSequencia(diasCravazi, (d.cravazi || {}).diario, GAMEZI_INICIO.cravazi / 864e5), gameziSequencia(diasTamanhozi, (d.tamanhozi || {}).diario, GAMEZI_INICIO.tamanhozi / 864e5)].concat(novos.map(function (j) { return gameziSequencia(j.dias, j.reg, j.inicio); }))),
     listaCompleta: tz.perfect || 0,
     venceuLista: (tz.vsWins || 0) + diasTopzi.filter(function (k) { var r = d.topzi.diaria[k]; return r && r.score > r.total / 2; }).length,
     escapou: pz.escapou || 0,

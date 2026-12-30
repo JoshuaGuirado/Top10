@@ -17,16 +17,9 @@ function czPerguntaPorId(id) {
   return CZ_PERGUNTAS.find((p) => p.id === id) || null;
 }
 
+// Dias seguidos (a regra, com 1 dia recuperado por semana, é de ../gamezi-conta.js).
 function sequenciaDiaria() {
-  const todos = diarios();
-  let dia = czDiaNumero();
-  if (!todos[dia]) dia -= 1;
-  let n = 0;
-  while (todos[dia]) {
-    n += 1;
-    dia -= 1;
-  }
-  return n;
+  return gameziSequenciaDoJogo(diarios(), czDiaNumero()).dias;
 }
 
 // ───────────── cartão do início ─────────────
@@ -186,7 +179,10 @@ function terminarSolo() {
   st.rodadas += solo.perguntas.length;
   store("stats", st);
   const reg = { pontos: solo.pontos, rodadas: solo.rodadas, ms: Math.round(soloTempoMs), max: solo.max };
-  if (soloModo === "diario" && !diarios()[soloDia]) store("diario", { ...diarios(), [soloDia]: reg });
+  if (soloModo === "diario" && !diarios()[soloDia]) {
+    store("diario", { ...diarios(), [soloDia]: gameziMarcarDia(reg) });
+    gameziAvisarAtraso(diarios(), soloDia, czDiaNumero(), lang);
+  }
   const medalha = renderSoloResultado(soloModo === "diario" ? diarios()[soloDia] : reg);
   show("solo-results");
   gameziEfeitoFim(medalha === 1 ? "chuva" : medalha === 2 ? "festa" : "");

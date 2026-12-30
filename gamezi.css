@@ -177,6 +177,7 @@ a { color: inherit; }
 .portal-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: -4px 0 4px; }
 .portal-chips:not(:has(> :not([hidden]))) { display: none; }
 .portal-streak { padding: 6px 14px; border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 700; font-size: .85rem; }
+.portal-recuperar { padding: 6px 14px; border-radius: 999px; border: 2px solid var(--accent); color: var(--fg); font-weight: 700; font-size: .85rem; text-decoration: none; }
 .portal-streak.risco { background: var(--accent); color: var(--on-accent); }
 .game-row.feito .game-icon { position: relative; }
 .game-row.feito .game-icon::after { content: "✓"; position: absolute; top: -5px; right: -5px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--good, #2BA84A); color: #fff; font-size: .8rem; font-weight: 800; box-shadow: 0 0 0 2px var(--surface); }

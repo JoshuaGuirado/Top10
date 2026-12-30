@@ -192,6 +192,12 @@ function maybeOpenHelp() {
     history.replaceState(null, "", location.pathname + location.search);
     return openHelp();
   }
+  // Link do portal para recuperar um dia da sequência ("#dia=89"): abre a Lista do dia daquele dia.
+  const dia = location.hash.match(/^#dia=(\d+)$/);
+  if (dia) {
+    history.replaceState(null, "", location.pathname + location.search);
+    if (!dailyResults()[dia[1]]) startDaily(Number(dia[1]));
+  }
   $("help-btn").classList.toggle("novo", !store("ajuda") && !store("stats"));
 }
 

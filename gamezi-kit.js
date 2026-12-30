@@ -355,16 +355,9 @@ function diaHoje() {
   return gzDiaNumero(GZ.inicio);
 }
 
+// Dias seguidos (a regra, com 1 dia recuperado por semana, é de ../gamezi-conta.js).
 function sequenciaDiaria() {
-  const todos = diarios();
-  let dia = diaHoje();
-  if (!todos[dia]) dia -= 1;
-  let n = 0;
-  while (todos[dia]) {
-    n += 1;
-    dia -= 1;
-  }
-  return n;
+  return gameziSequenciaDoJogo(diarios(), diaHoje()).dias;
 }
 
 // ───────────── início ─────────────
@@ -618,7 +611,10 @@ function terminar() {
   if (recorde) st.recorde = s.pontos;
   store("stats", st);
   const reg = { acertos: s.pontos, certas: s.acertos, total: s.respostas.length, marcas: s.respostas.map((r) => r.certo), rodadas: s.rodadas.slice(0, s.respostas.length), respostas: s.respostas.map((r) => r.v), pontosRodada: s.respostas.map((r) => r.pontos), ms: Math.round(tempoMs) };
-  if (modo === "diario" && !diarios()[diaAtual]) store("diario", { ...diarios(), [diaAtual]: reg });
+  if (modo === "diario" && !diarios()[diaAtual]) {
+    store("diario", { ...diarios(), [diaAtual]: gameziMarcarDia(reg) });
+    gameziAvisarAtraso(diarios(), diaAtual, diaHoje(), lang);
+  }
   partida = null;
   mostrarResultado(reg, recorde, true);
 }

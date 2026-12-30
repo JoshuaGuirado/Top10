@@ -405,6 +405,7 @@ function renderReveal() {
   box.scrollIntoView({ behavior: "smooth", block: "nearest" });
   revealTimers.push(setTimeout(() => sfx.drumroll(1100), 500));
   revealTimers.push(setTimeout(() => {
+    if (!partida) return; // a sala fechou no meio do suspense
     box.innerHTML = topo + final;
     ligar();
     contarAte($("answer-num"), r.resposta, carta.ano);
@@ -524,10 +525,11 @@ function mostrarResultado() {
   show("results");
   const eu = meuIndice();
   const perdi = eu >= 0 && placar.find((l) => l.i === eu).perdeu;
+  const penas = eu >= 0 ? PZ_CORES[partida.jogadores[eu].cor % PZ_CORES.length] : null; // "Jogar de novo" rápido apaga a partida antes do efeito
   setTimeout(() => {
     if (perdi) {
       sfx.lose();
-      fx.feathers(PZ_CORES[partida.jogadores[eu].cor % PZ_CORES.length]);
+      fx.feathers(penas);
     } else {
       sfx.win();
       fx.confetti();

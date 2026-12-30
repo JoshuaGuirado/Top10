@@ -51,6 +51,7 @@
       <div class="portal-chips">
         <a class="portal-level" id="portal-level" href="conta.html" hidden></a>
         <span class="portal-streak" id="portal-streak" hidden></span>
+        <a class="portal-recuperar" id="portal-recuperar" hidden></a>
       </div>
 
       <div class="game-grid">
@@ -247,7 +248,8 @@
       seq1: ["🔥 1 dia", "🔥 1 day", "🔥 1 día"],
       seqHoje: [" · hoje {a} de {b}", " · today {a} of {b}", " · hoy {a} de {b}"],
       seqFalta: [" · jogue hoje!", " · play today!", " · ¡juega hoy!"],
-      seqTitulo: ["Dias seguidos com pelo menos um desafio do dia", "Days in a row with at least one daily challenge", "Días seguidos con al menos un desafío del día"],
+      seqTitulo: ["Dias seguidos com pelo menos um desafio do dia. Faltou? Dá para recuperar 1 dia por semana.", "Days in a row with at least one daily challenge. Missed one? You can recover 1 day per week.", "Días seguidos con al menos un desafío del día. ¿Faltó uno? Puedes recuperar 1 día por semana."],
+      recuperar: ["Faltou {d}: jogue e volte a {n} dias 🔥", "You missed {d}: play it and get back to {n} days 🔥", "Faltó el {d}: juégalo y vuelve a {n} días 🔥"],
       ranking: ["Ranking do dia", "Daily ranking", "Ranking del día"],
       ligas: ["Ligas com amigos", "Friend leagues", "Ligas con amigos"],
       soon: ["Mais jogos em breve.", "More games coming soon.", "Más juegos muy pronto."],
@@ -294,6 +296,14 @@
       chip.title = t("seqTitulo");
       chip.textContent = (seq.dias === 1 ? t("seq1") : t("seq").replace("{n}", seq.dias)) +
         (seq.jogouHoje ? t("seqHoje").replace("{a}", seq.hoje).replace("{b}", GAMEZI_JOGOS.length) : t("seqFalta"));
+      // Perdeu um dia e a recuperação da semana está livre: abre a Lista do dia do Topzi daquele dia.
+      var rec = gameziRecuperavel(), linkRec = document.getElementById("portal-recuperar");
+      linkRec.hidden = !rec;
+      if (rec) {
+        chip.hidden = true; // no lugar da sequência, para a grade não descer
+        linkRec.href = "topzi/#dia=" + rec.dia;
+        linkRec.textContent = t("recuperar").replace("{d}", rec.data.toLocaleDateString({ pt: "pt-BR", en: "en", es: "es" }[lang] || "pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" })).replace("{n}", rec.dias);
+      }
       // Nível do Gamezi (soma o que se joga em todos os jogos neste aparelho).
       var prog = gameziProgresso();
       var nivel = document.getElementById("portal-level");

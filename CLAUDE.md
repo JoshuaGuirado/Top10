@@ -49,6 +49,11 @@
 - Desafio do dia sem repetir: `gamezi-sorteio.js` (raiz; Datazi, Cravazi, Patozi, Emojizi, Censurazi e Fotozi), a partir de 31/12/2026: um item só
   volta depois que todos saíram. Vale para a linha do `*_DIARIO_POOLS` com `semRepetir: true`; **toda linha nova desses jogos
   leva `semRepetir: true`** (sem isso, volta o sorteio antigo). `tests/sorteio.test.js` fixa os dias que já passaram.
+- Sequência 🔥 (dias seguidos): a regra é uma só, em `gamezi-conta.js`, para o portal, todos os jogos e as conquistas. Dia jogado
+  atrasado recupera a sequência, mas só **1 por semana** (segunda a domingo, pela data em que foi jogado; o dono escolheu). O
+  resultado do dia guarda em `em` quando foi jogado; sem `em` é de antes da regra e conta como no dia. Jogo novo: salvar com
+  `gameziMarcarDia(reg)`, chamar `gameziAvisarAtraso(...)` depois e contar com `gameziSequenciaDoJogo`. O portal oferece o dia que
+  faltou (`gameziRecuperavel`, link `topzi/#dia=N`). Testes: `tests/gamezi.test.js` e `tests/sequencia.e2e.js`.
 - Progresso na conta: `gamezi-progresso.js` (raiz) salva recorde, partidas e desafios do dia dos jogos sem perfil próprio (todos menos
   Topzi e Patozi) em `gamezi_progresso`, só pela função `gamezi_salvar_progresso`, que junta e nunca apaga. O `store()` do jogo
   chama `gameziProgressoMudou(k)`; o portal e a `conta.html` trazem tudo (`gameziTrazerTudo`). Jogo novo: pôr o prefixo em

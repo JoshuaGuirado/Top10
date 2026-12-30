@@ -27,17 +27,14 @@ function diarioCompleto(reg) {
   return reg.pontos.length >= PZ_DIARIO_QTD;
 }
 
-// Dias seguidos com o Pato do dia completo, terminando hoje (ou ontem, se hoje ainda não jogou).
+// Dias completos (o Pato do dia só conta inteiro).
+function diarioCompletos() {
+  return Object.fromEntries(Object.entries(diarioDados()).filter(([, reg]) => diarioCompleto(reg)));
+}
+
+// Dias seguidos com o Pato do dia completo (a regra, com 1 dia recuperado por semana, é de ../gamezi-conta.js).
 function diarioSequencia() {
-  const todos = diarioDados();
-  let dia = diarioHoje();
-  if (!todos[dia] || !diarioCompleto(todos[dia])) dia -= 1;
-  let n = 0;
-  while (todos[dia] && diarioCompleto(todos[dia])) {
-    n += 1;
-    dia -= 1;
-  }
-  return n;
+  return gameziSequenciaDoJogo(diarioCompletos(), diarioHoje()).dias;
 }
 
 // Semana de domingo a sábado, como no Contexto: os dias completos ficam marcados e os que já passaram dá
@@ -152,11 +149,15 @@ function renderDiario() {
       delete r.vista;
       r.chutes.push(v);
       r.pontos.push(pzDiarioPontos(v, carta.resposta));
+      if (diarioCompleto(r)) gameziMarcarDia(r);
       diarioSalvar(dia, r);
       diarioEstado.mostrando = true;
       if (r.pontos[r.pontos.length - 1]) sfx.good();
       else sfx.quack();
-      if (diarioCompleto(r)) diarioTerminou(r);
+      if (diarioCompleto(r)) {
+        diarioTerminou(r);
+        gameziAvisarAtraso(diarioCompletos(), dia, diarioHoje(), lang);
+      }
       renderDiario();
     };
     if (matchMedia("(hover: hover)").matches) $("daily-guess").focus({ preventScroll: true });

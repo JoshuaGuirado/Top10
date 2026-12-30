@@ -59,16 +59,11 @@ function dailyTag(num, size = 10) {
   return size === 10 ? t("daily.tag", { n: num }) : t("daily.tagBig", { tam: size, n: num });
 }
 
+// A regra (com 1 dia recuperado por semana) é de ../gamezi-conta.js.
 function dailyStreaks(today = todayNumber(), size = 10) {
   const res = dailyResults(size);
-  let current = 0;
-  for (let d = res[today] ? today : today - 1; res[d]; d--) current++;
-  let best = 0, run = 0;
-  Object.keys(res).map(Number).sort((a, b) => a - b).forEach((d, i, arr) => {
-    run = i && arr[i - 1] === d - 1 ? run + 1 : 1;
-    best = Math.max(best, run);
-  });
-  return { current, best };
+  const inicio = gameziHojeUTC() / 864e5 - todayNumber(new Date(), size) + 1;
+  return { current: gameziSequenciaDoJogo(res, today).dias, best: gameziSequencia(Object.keys(res), res, inicio) };
 }
 
 function dailyResultOf(g) {
@@ -88,8 +83,9 @@ function recordDaily(g) {
   if (!g.dailyCounts) return;
   const size = g.dailySize || 10;
   const all = dailyResults(size);
-  all[g.daily] = dailyResultOf(g);
+  all[g.daily] = gameziMarcarDia(dailyResultOf(g));
   store(dailyKey(size), all);
+  gameziAvisarAtraso(all, g.daily, todayNumber(new Date(), size), lang);
   g.dailyCounts = false;
   // Só a lista de hoje entra no ranking (as dos dias que passaram dá para jogar, mas não contam).
   if (g.daily === todayNumber(new Date(), size) && typeof sendDailyScore === "function") {
