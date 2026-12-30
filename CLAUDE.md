@@ -177,6 +177,18 @@
   (o `cat` de cada item; itens novos em `data/itens-2.js` ou arquivo novo, nos 3 idiomas, com linha nova em `EJ_DIARIO_POOLS`),
   Contazi `CT_TEMAS`/`CT_GERADORES` (toda conta dá inteiro ≥ 0; frase em [pt, en, es]; o testes confere) e Memorizi `MZ_TEMAS`
   (de 4 a 9 botões). O desafio do dia não usa tema: Contazi e Memorizi continuam com o misto e as 4 cores (o dia 1 está fixado).
+- Partida livre dos jogos do kit: três dificuldades (`store("dif")`, `GZ.livre(tema, rnd, dif)`; "medio" é o de sempre e fica com o
+  `recorde` antigo, as outras com `recordeFacil`/`recordeDificil`; números em `*_DIFICULDADES` do `js/jogo.js`) e combo (×2 depois de 3
+  acertos seguidos, até ×5, `gzMultiplicador`). O desafio do dia e o online NÃO têm combo nem dificuldade (máximo de 1.000 no banco e
+  nas ligas). `GZ.avanca: true` (Contazi, Corzi, Emojizi, Memorizi): acertou, a próxima vem sozinha em 1 s; errou, espera o toque. No
+  Fotozi e no Censurazi não, para dar tempo de ver a resposta. Fechado, o cartão mostra só tema, dificuldade e "Mudar".
+- Desafiar um amigo (kit, `gzDesafioTexto`/`gzLerDesafio`, link `?desafio=`, sem banco): a partida livre é sorteada por uma semente, então
+  tudo que `livre` sorteia tem de usar o `rnd` recebido, nunca `Math.random`. Não vale recorde (o link dá para abrir de novo). Mudou a
+  lista de itens ou a dificuldade? Os links já mandados passam a dar outras perguntas. O nome do link aparece só com `textContent`.
+- Reações do online (`gamezi-reacoes.js`, os 12 jogos): evento `reacao` no canal do jogo. O `online.js` chama `gameziReacoesLigar(canal, …)`
+  antes do `subscribe` e `gameziReacoesSair()` ao sair. Botão no topo só na sala, na partida e no resultado. Jogo novo: carregar o
+  script e ligar (o `tests/visual.test.js` acusa). Tudo isto é testado em `tests/gameplay.e2e.js`; teste que acerta num jogo rápido usa
+  `seguir(p)`, porque a partida pode já ter seguido sozinha.
 - Fotozi (`fotozi/`), Censurazi (`censurazi/`) e Corzi (`corzi/`) também são jogos do kit (chaves `fz:*`, `cs:*`, `cr:*`; o dia 1 é
   26/10/2026, fixado em `tests/jogos-fotozi-censurazi-corzi.test.js`; banco no `schema.sql`).
   O kit aceita `GZ.quantias` (o anfitrião escolhe quantas rodadas na sala; Corzi 10/20/30, Fotozi 5/10/15) e `GZ.extra` (cartão e

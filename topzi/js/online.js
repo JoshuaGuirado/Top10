@@ -403,17 +403,19 @@ function connectChannel(code) {
       // Só redesenha quando alguém entra ou sai (senão um clique pode cair no meio do redesenho).
       if (changed && document.body.dataset.screen === "lobby") renderLobby();
       watchHost();
-    })
-    .subscribe(async (status) => {
-      if (status !== "SUBSCRIBED") return;
-      await channel.track({ at: Date.now() });
-      send("hello");
-      send("lobby");
-      refreshRoom();
     });
+  gameziReacoesLigar(channel, { eu: () => me && me.id, nome: (id) => (roomPlayers.find((p) => p.user_id === id) || {}).nick });
+  channel.subscribe(async (status) => {
+    if (status !== "SUBSCRIBED") return;
+    await channel.track({ at: Date.now() });
+    send("hello");
+    send("lobby");
+    refreshRoom();
+  });
 }
 
 function leaveChannel() {
+  gameziReacoesSair();
   if (channel && sb) sb.removeChannel(channel);
   channel = null;
   presentIds = new Set();

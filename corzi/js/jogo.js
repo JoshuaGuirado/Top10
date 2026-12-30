@@ -58,10 +58,16 @@ function czrDiario(dia) {
   return czrSortear(GZ_DIARIO_QTD, gzRng(dia * 7919 + 61), "misto");
 }
 
-// Partida livre: sem fim, cada vez mais difícil (acaba nas 3 vidas).
-function czrLivre(modo = "misto", rnd = Math.random) {
+// Partida livre: sem fim, cada vez mais difícil (acaba nas 3 vidas). Fácil: aperta na metade da velocidade e dá
+// 2 segundos a mais. Difícil: já começa apertado (todas as cores perto, nomes pintados) e com 1 segundo a menos.
+function czrLivre(modo = "misto", rnd = Math.random, dif = "medio") {
   let i = 0;
-  return () => czrRodada(i++, rnd, modo);
+  return () => {
+    const k = i++;
+    const r = czrRodada(dif === "facil" ? Math.floor(k / 2) : dif === "dificil" ? k + 8 : k, rnd, modo);
+    r.seg += dif === "facil" ? 2 : dif === "dificil" ? -1 : 0;
+    return r;
+  };
 }
 
 function czrOnline(modo = "misto", qtd = 10, rnd = Math.random) {

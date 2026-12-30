@@ -59,6 +59,14 @@ function csAcertou(carta, chute) {
   });
 }
 
+// Dificuldade da partida livre. Fácil: começa com 2 dicas e tem mais tempo. Difícil: menos tempo e sem os tracinhos
+// que mostram o tamanho da palavra.
+const CS_DIFICULDADES = { facil: { seg: 60, dicas: 1 }, medio: {}, dificil: { seg: 25, semTracos: true } };
+
+function csSegundos(r) {
+  return (r && r.seg) || CS_SEGUNDOS;
+}
+
 function csRodada(carta) {
   return { id: carta.id };
 }
@@ -74,12 +82,12 @@ function csDiario(dia) {
 }
 
 // Partida livre: as cartas do tema embaralhadas, sem repetir até dar a volta.
-function csLivre(tema = "tudo", rnd = Math.random) {
+function csLivre(tema = "tudo", rnd = Math.random, dif = "medio") {
   const cartas = csDoTema(tema);
   let fila = [];
   return () => {
     if (!fila.length) fila = gzEmbaralhar(cartas, rnd);
-    return csRodada(fila.pop());
+    return { ...csRodada(fila.pop()), ...(CS_DIFICULDADES[dif] || {}) };
   };
 }
 

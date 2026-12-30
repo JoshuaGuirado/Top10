@@ -26,6 +26,8 @@ const server = http.createServer((req, res) => {
   const browser = await playwright.chromium.launch(fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {});
   const errors = [];
   const step = (name) => console.log("ok -", name);
+  // "Próxima" sozinho: depois de um acerto a partida pode já ter seguido (KIT_AVANCA_MS), e aí o botão não faz nada.
+  const seguir = (p) => p.evaluate(() => document.getElementById("game-next").click());
   // Com muitos temas, a tela mostra só o escolhido; o botão "Mudar" abre a lista (e ela fecha depois da escolha).
   const escolherTema = async (p, caixa, id) => {
     if (await p.isHidden(`${caixa} [data-tema="${id}"]`)) await p.click(`${caixa} [data-mudar-tema]`);
@@ -112,7 +114,7 @@ const server = http.createServer((req, res) => {
       } else await responder(S, i % 3 ? CERTA[jogo] : ERRADA[jogo]);
       await S.waitForSelector("#feedback:not([hidden])");
       if (i === 0) assert.match(await S.textContent("#verdict"), /Certo!/, "tocando na tela");
-      await S.click("#game-next");
+      await seguir(S);
     }
     await S.waitForSelector("#screen-results:not([hidden])");
     await S.waitForSelector("#leaderboard .lb-row.me");
@@ -129,7 +131,7 @@ const server = http.createServer((req, res) => {
     await S.click("#free-btn");
     for (let i = 0; i < 3; i++) {
       await responder(S, ERRADA[jogo]);
-      await S.click("#game-next");
+      await seguir(S);
     }
     await S.waitForSelector("#screen-results:not([hidden])");
     assert.match(await S.textContent("#res-sub"), /0 de 3/);
@@ -143,7 +145,7 @@ const server = http.createServer((req, res) => {
     for (let i = 0; i < 4; i++) {
       assert.ok(await S.evaluate(`(${TEMA[1]})(partida.rodadas[partida.n])`), "rodada do tema escolhido");
       await responder(S, CERTA[jogo]);
-      await S.click("#game-next");
+      await seguir(S);
     }
     if (jogo === "memorizi") assert.equal(await S.locator("#round .pad").count(), 9, "o tema de números tem 9 botões");
     await S.click("#game-quit");

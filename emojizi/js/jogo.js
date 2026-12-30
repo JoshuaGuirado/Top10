@@ -26,9 +26,16 @@ function ejItem(id) {
   return ejIndice.get(id) || null;
 }
 
+// Dificuldade da partida livre: quantas alternativas erradas aparecem e quantos segundos.
+const EJ_DIFICULDADES = { facil: { erradas: 2, seg: 20 }, medio: { erradas: 3 }, dificil: { erradas: 5, seg: 8 } };
+
+function ejSegundos(r) {
+  return (r && r.seg) || EJ_SEGUNDOS;
+}
+
 // Uma rodada: o item e as quatro alternativas embaralhadas (três do mesmo tipo).
-function ejRodada(item, rnd, itens = EJ_ITENS) {
-  const outros = gzEmbaralhar(itens.filter((i) => i.cat === item.cat && i.id !== item.id), rnd).slice(0, 3).map((i) => i.id);
+function ejRodada(item, rnd, itens = EJ_ITENS, erradas = 3) {
+  const outros = gzEmbaralhar(itens.filter((i) => i.cat === item.cat && i.id !== item.id), rnd).slice(0, erradas).map((i) => i.id);
   return { id: item.id, opcoes: gzEmbaralhar([item.id, ...outros], rnd) };
 }
 
@@ -48,12 +55,15 @@ function ejDiario(dia) {
 }
 
 // Partida livre: os itens do tema embaralhados, sem repetir até dar a volta.
-function ejLivre(tema = "tudo", rnd = Math.random) {
+function ejLivre(tema = "tudo", rnd = Math.random, dif = "medio") {
+  const d = EJ_DIFICULDADES[dif] || EJ_DIFICULDADES.medio;
   const itens = ejDoTema(tema);
   let fila = [];
   return () => {
     if (!fila.length) fila = gzEmbaralhar(itens, rnd);
-    return ejRodada(fila.pop(), rnd);
+    const r = ejRodada(fila.pop(), rnd, EJ_ITENS, d.erradas);
+    if (d.seg) r.seg = d.seg;
+    return r;
   };
 }
 
@@ -63,7 +73,7 @@ function ejOnline(tema = "tudo", rnd = Math.random) {
 
 function ejAvaliar(r, v, ms) {
   const certo = v === r.id;
-  return { certo, pontos: certo ? gzPontosTempo(ms, EJ_SEGUNDOS) : 0 };
+  return { certo, pontos: certo ? gzPontosTempo(ms, ejSegundos(r)) : 0 };
 }
 
 function ejValida(r, v) {

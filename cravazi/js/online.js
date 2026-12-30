@@ -264,17 +264,19 @@ function conectarCanal(codigo) {
     .on("broadcast", { event: "voltar" }, () => atualizarSala().then(() => sala && mostrarSala()))
     .on("broadcast", { event: "fechou" }, () => salaFechada(t("on.closed")))
     // Quem chegou ou recarregou a página pede o estado; o anfitrião responde se a partida está rolando.
-    .on("broadcast", { event: "oi" }, () => isHost() && partida && modo === "online" && enviar("estado", { estado: partida }))
-    .subscribe((status) => {
-      if (status === "SUBSCRIBED") {
-        canal.track({ nick: store("nick") || "" });
-        enviar("sala");
-        enviar("oi");
-      }
-    });
+    .on("broadcast", { event: "oi" }, () => isHost() && partida && modo === "online" && enviar("estado", { estado: partida }));
+  gameziReacoesLigar(canal, { eu: () => me.id, nome: (id) => (salaJogadores.find((p) => p.user_id === id) || {}).nick });
+  canal.subscribe((status) => {
+    if (status === "SUBSCRIBED") {
+      canal.track({ nick: store("nick") || "" });
+      enviar("sala");
+      enviar("oi");
+    }
+  });
 }
 
 function sairDoCanal() {
+  gameziReacoesSair();
   if (canal) {
     try { sb.removeChannel(canal); } catch (e) { /* já fechado */ }
   }

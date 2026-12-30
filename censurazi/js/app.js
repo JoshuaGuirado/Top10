@@ -28,6 +28,7 @@ const CS_NOMES_TEMAS = {
 };
 
 let csN = 0; // dicas a mais na rodada da vez
+let csR = {}; // a rodada da vez (a dificuldade da partida livre muda as dicas e os tracinhos)
 let csErros = []; // chutes errados da rodada
 let csResponder = null;
 
@@ -48,6 +49,7 @@ function csDesenhar(el, r, e) {
     csResponder = e.responder;
     if (!e.nova) return;
     csN = 0;
+    csR = r;
     csErros = [];
     el.innerHTML = `<div class="cs-card"><p class="cs-q">${escapeHtml(t("cs.q"))}</p><div class="cs-tracos" id="cs-tracos"></div><ol class="cs-dicas" id="cs-dicas"></ol></div>
       <form class="cs-form" id="cs-form" autocomplete="off">
@@ -76,16 +78,23 @@ function csDesenhar(el, r, e) {
     <ol class="cs-dicas todas">${txt.slice(1).map((d) => `<li>${escapeHtml(d)}</li>`).join("")}</ol></div>`;
 }
 
+// Quantas ajudas dá para pedir: as outras dicas e a primeira letra (no fácil já aparece uma a mais no começo).
+function csMaxDicas() {
+  return CS_PONTOS.length - 1 - (csR.dicas || 0);
+}
+
 function csAtualizar(carta) {
   const txt = csTxt(carta);
-  $("cs-tracos").innerHTML = csTracos(txt[0], csN >= 5);
-  $("cs-dicas").innerHTML = txt.slice(1, 2 + Math.min(csN, 4)).map((d, i) => `<li class="${i === Math.min(csN, 4) ? "nova" : ""}">${escapeHtml(d)}</li>`).join("");
+  const letra = csN >= csMaxDicas(); // a última ajuda é a primeira letra
+  const ultima = Math.min(csN + (csR.dicas || 0), 4);
+  $("cs-tracos").innerHTML = csR.semTracos ? (letra ? `<span><i>${escapeHtml(txt[0][0].toUpperCase())}</i></span>` : "") : csTracos(txt[0], letra);
+  $("cs-dicas").innerHTML = txt.slice(1, 2 + ultima).map((d, i) => `<li class="${i === ultima ? "nova" : ""}">${escapeHtml(d)}</li>`).join("");
   $("cs-vale").textContent = t("cs.worth", { n: CS_PONTOS[csN] });
-  $("cs-dica").hidden = csN >= CS_PONTOS.length - 1;
+  $("cs-dica").hidden = csN >= csMaxDicas();
 }
 
 function csMaisDica(carta) {
-  if (csN < CS_PONTOS.length - 1) csN += 1;
+  if (csN < csMaxDicas()) csN += 1;
   csAtualizar(carta);
 }
 
@@ -117,10 +126,10 @@ gzIniciar({
   nome: "Censurazi",
   inicio: CS_INICIO,
   diario: csDiario,
-  livre: (tema) => csLivre(tema),
+  livre: csLivre,
   online: (tema) => csOnline(tema),
   temas: CS_TEMAS.map((id) => ({ id, nome: CS_NOMES_TEMAS[id] })),
-  segundos: () => CS_SEGUNDOS,
+  segundos: csSegundos,
   avaliar: csAvaliar,
   valida: csValida,
   desenhar: csDesenhar,

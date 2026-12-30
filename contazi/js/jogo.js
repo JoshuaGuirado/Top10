@@ -51,10 +51,22 @@ function ctDiario(dia) {
   return CT_NIVEIS_DIA.map((nv) => ctConta(nv, rnd));
 }
 
-// Partida livre: sobe um nível a cada 3 contas, até o 10.
-function ctLivre(tema = "misto", rnd = Math.random) {
+// Partida livre: sobe um nível a cada 3 contas, até o 10. Fácil: sobe devagar, até o 6, com mais tempo.
+// Difícil: começa no nível 4, sobe a cada 2 e tem menos tempo.
+const CT_DIFICULDADES = {
+  facil: { inicio: 1, cada: 5, max: 6, tempo: 1.5 },
+  medio: { inicio: 1, cada: 3, max: 10, tempo: 1 },
+  dificil: { inicio: 4, cada: 2, max: 10, tempo: 0.75 },
+};
+
+function ctLivre(tema = "misto", rnd = Math.random, dif = "medio") {
+  const d = CT_DIFICULDADES[dif] || CT_DIFICULDADES.medio;
   let k = 0;
-  return () => ctDoTema(tema, Math.min(10, 1 + Math.floor(k++ / 3)), rnd);
+  return () => {
+    const r = ctDoTema(tema, Math.min(d.max, d.inicio + Math.floor(k++ / d.cada)), rnd);
+    if (d.tempo !== 1) r.seg = Math.round(ctSegundos(r) * d.tempo);
+    return r;
+  };
 }
 
 function ctOnline(tema = "misto", rnd = Math.random) {

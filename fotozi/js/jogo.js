@@ -87,6 +87,21 @@ function fzAcertou(foto, chute) {
 }
 
 // Uma rodada: a foto e as reservas (do mesmo tema), na ordem de tentar.
+// Dificuldade da partida livre: o zoom de cada nível e o tempo (os pontos de cada nível são os mesmos).
+const FZ_DIFICULDADES = {
+  facil: { zoom: [3, 2.2, 1.6, 1.2, 1], seg: 90 },
+  medio: { zoom: FZ_ZOOM },
+  dificil: { zoom: [6, 4.2, 2.9, 2, 1.3], seg: 40 },
+};
+
+function fzZooms(r) {
+  return (FZ_DIFICULDADES[(r && r.dif) || "medio"] || FZ_DIFICULDADES.medio).zoom;
+}
+
+function fzSegundos(r) {
+  return (FZ_DIFICULDADES[(r && r.dif) || "medio"] || FZ_DIFICULDADES.medio).seg || FZ_SEGUNDOS;
+}
+
 function fzRodada(foto, rnd, fotos = FZ_FOTOS) {
   const reservas = gzEmbaralhar(fotos.filter((f) => f.tema === foto.tema && f.id !== foto.id), rnd).slice(0, FZ_RESERVAS).map((f) => f.id);
   return { ids: [foto.id, ...reservas] };
@@ -105,12 +120,14 @@ function fzDiario(dia) {
 }
 
 // Partida livre: as fotos do tema embaralhadas, sem repetir até dar a volta.
-function fzLivre(tema = "tudo", rnd = Math.random) {
+function fzLivre(tema = "tudo", rnd = Math.random, dif = "medio") {
   const fotos = fzDoTema(tema);
   let fila = [];
   return () => {
     if (!fila.length) fila = gzEmbaralhar(fotos, rnd);
-    return fzRodada(fila.pop(), rnd);
+    const r = fzRodada(fila.pop(), rnd);
+    if (dif !== "medio") r.dif = dif;
+    return r;
   };
 }
 

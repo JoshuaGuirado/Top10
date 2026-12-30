@@ -43,9 +43,14 @@ function mzSequencia(tamanho, rnd = Math.random, tema = "cores") {
   return r;
 }
 
+// Quanto cada cor fica acesa (a partida livre difícil acende mais rápido; a fácil, mais devagar).
+function mzMostra(r) {
+  return r.ms || MZ_MOSTRA_MS;
+}
+
 // Tempo da rodada: o tempo de mostrar a sequência mais 1,2 s por cor para repetir (e 3 s de folga).
 function mzSegundos(r) {
-  return Math.ceil((r.seq.length * MZ_MOSTRA_MS) / 1000 + 1 + r.seq.length * 1.2 + 3);
+  return Math.ceil((r.seq.length * mzMostra(r)) / 1000 + 1 + r.seq.length * 1.2 + 3);
 }
 
 function mzDiario(dia) {
@@ -53,10 +58,18 @@ function mzDiario(dia) {
   return MZ_TAMANHOS_DIA.map((n) => mzSequencia(n, rnd));
 }
 
-// Partida livre: começa com 3 e cresce um a cada 2 rodadas.
-function mzLivre(tema = "cores", rnd = Math.random) {
+// Partida livre: começa com 3 e cresce um a cada 2 rodadas. Fácil: começa com 2, cresce a cada 3 e acende devagar.
+// Difícil: começa com 5, cresce a cada 2 e acende rápido.
+const MZ_DIFICULDADES = { facil: { inicio: 2, cada: 3, ms: 800 }, medio: { inicio: 3, cada: 2 }, dificil: { inicio: 5, cada: 2, ms: 430 } };
+
+function mzLivre(tema = "cores", rnd = Math.random, dif = "medio") {
+  const d = MZ_DIFICULDADES[dif] || MZ_DIFICULDADES.medio;
   let k = 0;
-  return () => mzSequencia(3 + Math.floor(k++ / 2), rnd, tema);
+  return () => {
+    const r = mzSequencia(d.inicio + Math.floor(k++ / d.cada), rnd, tema);
+    if (d.ms) r.ms = d.ms;
+    return r;
+  };
 }
 
 function mzOnline(tema = "cores", rnd = Math.random) {

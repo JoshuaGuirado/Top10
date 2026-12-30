@@ -57,6 +57,49 @@ test("motor: pontos pelo tempo, partida livre com 3 vidas e desafio com 10 rodad
   assert.equal(r("d.pontos"), 1000, "tudo certo na hora: 1.000");
 });
 
+test("combo só quando a partida pede: ×2 do 4º acerto seguido, até ×5, e o erro zera", () => {
+  const r = contexto("contazi");
+  assert.deepEqual([0, 2, 3, 6, 9, 12, 99].map((n) => r(`gzMultiplicador(${n})`)), [1, 1, 2, 3, 4, 5, 5]);
+  r("var s = gzNovaPartida({ proxima: ctLivre('soma', gzRng(4)), vidas: 3, combo: true });");
+  const acertar = () => { const p = r("gzResponder(s, s.rodadas[s.n].resposta, 0, ctAvaliar).pontos"); r("gzProxima(s)"); return p; };
+  assert.deepEqual([acertar(), acertar(), acertar(), acertar()], [100, 100, 100, 200]);
+  r("gzResponder(s, null, 0, ctAvaliar); gzProxima(s)");
+  assert.equal(acertar(), 100, "errou: volta a ×1");
+  assert.equal(r("s.pontos"), 600);
+});
+
+test("dificuldade da partida livre: o médio é o de sempre, e a mesma semente repete as perguntas", () => {
+  const LIVRE = { contazi: ["ctLivre", "ctSegundos"], memorizi: ["mzLivre", "mzSegundos"], emojizi: ["ejLivre", "ejSegundos"] };
+  for (const [jogo, [livre, seg]] of Object.entries(LIVRE)) {
+    const r = contexto(jogo);
+    const tirar = (args) => r(`(() => { const g = ${livre}(${args}); return JSON.stringify(Array.from({ length: 30 }, g)); })()`);
+    assert.equal(tirar("undefined, gzRng(9)"), tirar("undefined, gzRng(9), 'medio'"), jogo);
+    for (const d of ["facil", "medio", "dificil"]) assert.equal(tirar(`undefined, gzRng(9), '${d}'`), tirar(`undefined, gzRng(9), '${d}'`), `${jogo} ${d}: mesma semente`);
+    if (jogo !== "memorizi") {
+      const s = ["facil", "medio", "dificil"].map((d) => r(`${seg}(${livre}(undefined, gzRng(9), '${d}')())`));
+      assert.ok(s[0] > s[2], `${jogo}: o fácil dá mais tempo (${s})`);
+    }
+  }
+  const m = contexto("memorizi");
+  assert.deepEqual(["facil", "medio", "dificil"].map((d) => m(`mzLivre('cores', gzRng(1), '${d}')().seq.length`)), [2, 3, 5]);
+  const e = contexto("emojizi");
+  for (const [d, n] of [["facil", 3], ["medio", 4], ["dificil", 6]]) {
+    assert.ok(e(`(() => { const g = ejLivre('tudo', gzRng(3), '${d}'); return Array.from({ length: 200 }, g).every((r) => r.opcoes.length === ${n} && new Set(r.opcoes).size === ${n} && r.opcoes.includes(r.id)); })()`), `emojizi ${d}: ${n} alternativas`);
+  }
+});
+
+test("link de desafiar um amigo: vai e volta, e o que não presta é recusado", () => {
+  const r = contexto("contazi");
+  const ida = (o) => r(`JSON.stringify(gzLerDesafio(gzDesafioTexto(${JSON.stringify(o)}), CT_TEMAS))`);
+  const o = { semente: 4294967295, tema: "misto", dif: "dificil", pontos: 1820, nome: "Ana M. 😀" };
+  assert.deepEqual(JSON.parse(ida(o)), o);
+  assert.equal(JSON.parse(ida({ ...o, semente: 0, nome: "" })).nome, "");
+  assert.equal(JSON.parse(ida({ ...o, nome: "Um nome comprido demais" })).nome.length, 16);
+  for (const ruim of ["", "abc", "abc.nada.d.10.Ana", "abc.misto.x.10.Ana", "abc.misto.d.0.Ana", "abc.misto.d.-5.Ana", "zzzzzzz.misto.d.10.Ana", "abc.misto.d.99999999.Ana"]) {
+    assert.equal(r(`gzLerDesafio(${JSON.stringify(ruim)}, CT_TEMAS)`), null, ruim);
+  }
+});
+
 test("motor online: a mesma rodada para todos, só a primeira resposta vale e o placar", () => {
   const r = contexto("memorizi");
   r('var o = gzNovaOnline({ jogadores: [{ id: "a", nome: "Ana" }, { id: "b", nome: "Beto", skin: { presetId: "x", avatar: {} } }], rodadas: mzOnline(gzRng(4)) });');

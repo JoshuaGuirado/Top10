@@ -3,7 +3,10 @@
 // As regras das rodadas ficam em ../gamezi-rodadas.js e no jogo.js de cada jogo; o app.js do jogo chama
 // gzIniciar(GZ) com o que é só dele:
 //   id, prefixo (chaves do aparelho, "ej" → ej:stats), nome, inicio (Date.UTC do dia 1), textos (os do jogo),
-//   diario(dia) e online(tema) → 10 rodadas; livre(tema) → gerador de rodadas sem fim; segundos(rodada);
+//   diario(dia) e online(tema) → 10 rodadas; segundos(rodada);
+//   livre(tema, rnd, dif) → gerador de rodadas sem fim: dif é "facil", "medio" (o de sempre) ou "dificil"; tudo que for
+//   sorteado tem de usar o rnd, porque o link de "desafiar um amigo" repete as perguntas pela semente;
+//   avanca (opcional): true → acertou, a próxima rodada vem sozinha (sozinho; no online quem segue é o anfitrião);
 //   temas: [{ id, nome: [pt, en, es] }] (o primeiro é o padrão; aparecem como botões na partida livre e na sala online);
 //   avaliar(rodada, v, ms) → { certo, pontos }; valida(rodada, v); resumo(rodada) e respostaTexto(rodada, v) (HTML);
 //   quantias (opcional): [10, 20, 30] → o anfitrião escolhe quantas rodadas na sala; online(tema, qtd) recebe a escolhida;
@@ -53,6 +56,28 @@ const KIT_T = {
   "home.free": ["Partida livre", "Free play", "Partida libre"],
   "home.freeSub": ["Até errar 3 vezes. Recorde: {n}", "Until you miss 3 times. Best: {n}", "Hasta fallar 3 veces. Récord: {n}"],
   "home.freeSubNew": ["Até errar 3 vezes", "Until you miss 3 times", "Hasta fallar 3 veces"],
+  "dif.facil": ["Fácil", "Easy", "Fácil"],
+  "dif.medio": ["Médio", "Medium", "Medio"],
+  "dif.dificil": ["Difícil", "Hard", "Difícil"],
+  "dif.nome": ["Dificuldade", "Difficulty", "Dificultad"],
+  "help.livre": [
+    "<h3>Partida livre</h3><ul><li><b>Fácil, médio ou difícil:</b> toque em \"Mudar\" para escolher. Cada um tem o seu recorde.</li><li><b>Combo:</b> a cada 3 acertos seguidos os pontos multiplicam (×2, ×3… até ×5). Errou, volta a ×1.</li><li><b>Desafiar um amigo:</b> no fim, mande o link. Ele joga as mesmas perguntas e tenta passar os seus pontos.</li></ul>",
+    "<h3>Free play</h3><ul><li><b>Easy, medium or hard:</b> tap \"Change\" to pick. Each one has its own best score.</li><li><b>Combo:</b> every 3 right answers in a row multiply your points (×2, ×3… up to ×5). Miss and it's back to ×1.</li><li><b>Challenge a friend:</b> at the end, send the link. They play the same questions and try to beat your score.</li></ul>",
+    "<h3>Partida libre</h3><ul><li><b>Fácil, medio o difícil:</b> toca \"Cambiar\" para elegir. Cada uno tiene su récord.</li><li><b>Combo:</b> cada 3 aciertos seguidos multiplican los puntos (×2, ×3… hasta ×5). Si fallas, vuelve a ×1.</li><li><b>Desafiar a un amigo:</b> al final, manda el enlace. Juega las mismas preguntas e intenta superar tus puntos.</li></ul>",
+  ],
+  "duelo.btn": ["Desafiar um amigo", "Challenge a friend", "Desafiar a un amigo"],
+  "duelo.devolver": ["Devolver o desafio", "Challenge back", "Devolver el desafío"],
+  "duelo.texto": ["Fiz {p} pontos no {nome} ({modo}). As perguntas são as mesmas: me vença! {url}", "I scored {p} points in {nome} ({modo}). Same questions for you: beat me! {url}", "Hice {p} puntos en {nome} ({modo}). Las preguntas son las mismas: ¡supérame! {url}"],
+  "duelo.titulo": ["{quem} te desafiou!", "{quem} challenged you!", "¡{quem} te desafió!"],
+  "duelo.amigo": ["Um amigo", "A friend", "Un amigo"],
+  "duelo.sub": ["Fez {p} pontos. Você joga as mesmas perguntas, até errar 3 vezes.", "They scored {p} points. You play the same questions, until you miss 3 times.", "Hizo {p} puntos. Juegas las mismas preguntas, hasta fallar 3 veces."],
+  "duelo.aceitar": ["Aceitar", "Accept", "Aceptar"],
+  "duelo.nao": ["Agora não", "Not now", "Ahora no"],
+  "duelo.meta": ["Vença {p}", "Beat {p}", "Supera {p}"],
+  "duelo.kicker": ["Desafio de {quem} · {modo}", "{quem}'s challenge · {modo}", "Desafío de {quem} · {modo}"],
+  "duelo.ganhou": ["Você venceu! {quem} fez {p}", "You won! {quem} scored {p}", "¡Ganaste! {quem} hizo {p}"],
+  "duelo.perdeu": ["{quem} ganhou desta vez, com {p}", "{quem} won this time, with {p}", "{quem} ganó esta vez, con {p}"],
+  "duelo.empate": ["Empate com {quem}!", "It's a tie with {quem}!", "¡Empate con {quem}!"],
   "home.online": ["Online", "Online", "Online"],
   "home.onlineSub": ["Com a turma, cada um no seu celular e com a sua skin", "With friends, each on their own phone with their own skin", "Con amigos, cada uno en su celular y con su skin"],
   "home.more": ["Mais jogos", "More games", "Más juegos"],
@@ -236,6 +261,7 @@ function kitMontar() {
         <b id="game-title"></b>
         <span class="lives" id="game-lives" role="img"></span>
         <span class="game-round" id="game-round"></span>
+        <span class="combo" id="game-combo" hidden></span>
         <span class="game-score" id="game-score"></span>
       </div>
       <div class="timebar" id="timebar"><i id="timebar-fill"></i></div>
@@ -256,6 +282,7 @@ function kitMontar() {
         <p class="muted" id="res-sub"></p>
         <div class="actions center">
           <button type="button" class="btn" id="res-share" data-i18n="btn.share"></button>
+          <button type="button" class="btn" id="res-desafiar" hidden></button>
           <button type="button" class="btn" id="res-again"></button>
           <button type="button" class="btn ghost" id="res-home" data-i18n="btn.home"></button>
         </div>
@@ -328,6 +355,18 @@ function kitMontar() {
     </div>
   </dialog>
 
+  <dialog class="dialog duelo-dialog" id="duelo-dialog">
+    <div class="dialog-inner">
+      <h2 id="duelo-titulo"></h2>
+      <p id="duelo-sub"></p>
+      <p class="muted" id="duelo-modo"></p>
+      <div class="actions center">
+        <button type="button" class="btn" id="duelo-sim" data-i18n="duelo.aceitar"></button>
+        <button type="button" class="btn ghost" data-close data-i18n="duelo.nao"></button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="dialog settings-dialog" id="settings-dialog">
     <div class="dialog-inner">
       <div class="dialog-head"><h2 data-i18n="nav.settings"></h2><button type="button" class="text-btn" data-close data-i18n="btn.close"></button></div>
@@ -365,6 +404,10 @@ function sequenciaDiaria() {
 let partida = null; // sozinho (gzNovaPartida) ou online (gzNovaOnline)
 let modo = "livre"; // "diario", "livre" ou "online"
 let temaDaPartida = null; // tema da partida livre ou online
+let difDaPartida = "medio"; // dificuldade da partida livre
+let semente = 0; // da partida livre: a mesma semente repete as perguntas (link de desafiar um amigo)
+let duelo = null; // o desafio de um amigo que está sendo jogado ({ semente, tema, dif, pontos, nome })
+let avancaTimer = null;
 let diaAtual = 0;
 let rodadaDesde = 0; // quando a rodada da vez apareceu (performance.now)
 let tempoMs = 0; // tempo pensando no desafio do dia (desempata o ranking)
@@ -400,12 +443,44 @@ function renderHome() {
   $("daily-btn").onclick = (e) => (feito ? compartilhar(dia, feito, e.currentTarget) : comecarDiario(dia));
   $("daily-card").querySelectorAll("[data-dia]").forEach((b) => (b.onclick = () => abrirDia(Number(b.dataset.dia))));
   const st = stats();
-  $("free-sub").textContent = st.recorde ? t("home.freeSub", { n: fmt(st.recorde) }) : t("home.freeSubNew");
+  const recorde = st[chaveRecorde(difLivre())];
+  $("free-sub").textContent = recorde ? t("home.freeSub", { n: fmt(recorde) }) : t("home.freeSubNew");
   $("free-temas").hidden = !GZ.temas;
-  if (GZ.temas) chipsTemas($("free-temas"), temaLivre(), (id) => {
-    store("tema", id);
+  if (GZ.temas) chipsLivre($("free-temas"));
+}
+
+// ───────────── dificuldade (partida livre) ─────────────
+
+function difLivre() {
+  const d = store("dif");
+  return GZ_DIFICULDADES.includes(d) ? d : "medio";
+}
+
+// Cada dificuldade tem o seu recorde ("recorde" é o do médio, o de sempre).
+function chaveRecorde(dif) {
+  return { facil: "recordeFacil", dificil: "recordeDificil" }[dif] || "recorde";
+}
+
+// Na partida livre aparecem só o tema e a dificuldade escolhidos e o "Mudar", que abre as duas listas.
+function chipsLivre(el) {
+  const aberto = el.dataset.aberto === "1";
+  const chip = (dado, id, nome, atual) => `<button type="button" role="radio" aria-checked="${id === atual}" class="chip ${id === atual ? "active" : ""}" data-${dado}="${id}" ${aberto || id === atual ? "" : "hidden"}>${escapeHtml(nome)}</button>`;
+  el.classList.toggle("aberto", aberto);
+  el.innerHTML = `<span class="chips-grupo" role="radiogroup" aria-label="${escapeHtml(t("lobby.theme"))}">${GZ.temas.map((x) => chip("tema", x.id, tr(x.nome), temaLivre())).join("")}</span>
+    <span class="chips-grupo" role="radiogroup" aria-label="${escapeHtml(t("dif.nome"))}">${GZ_DIFICULDADES.map((d) => chip("dif", d, t("dif." + d), difLivre())).join("")}</span>${botaoMudar(aberto)}`;
+  el.onclick = (e) => {
+    const tema = e.target.closest("[data-tema]"), dif = e.target.closest("[data-dif]");
+    const escolheu = aberto && (tema || dif);
+    if (!escolheu && !tema && !dif && !e.target.closest("[data-mudar-tema]")) return;
+    if (escolheu) store(tema ? "tema" : "dif", tema ? tema.dataset.tema : dif.dataset.dif);
+    el.dataset.aberto = aberto ? "" : "1";
     renderHome();
-  });
+    el.querySelector("[data-mudar-tema]").focus();
+  };
+}
+
+function botaoMudar(aberto) {
+  return `<button type="button" class="chip chip-mudar" data-mudar-tema aria-expanded="${aberto}">${escapeHtml(t(aberto ? "tema.fechar" : "tema.mudar"))}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
 }
 
 // ───────────── temas ─────────────
@@ -431,7 +506,7 @@ function chipsTemas(el, atual, onEscolher, editavel = true) {
   const aberto = !recolhe || (editavel && el.dataset.aberto === "1");
   el.innerHTML = GZ.temas.map((x) =>
     `<button type="button" role="radio" aria-checked="${x.id === atual}" class="chip ${x.id === atual ? "active" : ""}" data-tema="${x.id}" ${aberto || x.id === atual ? "" : "hidden"} ${editavel ? "" : "disabled"}>${escapeHtml(tr(x.nome))}</button>`).join("") +
-    (recolhe && editavel ? `<button type="button" class="chip chip-mudar" data-mudar-tema aria-expanded="${aberto}">${escapeHtml(t(aberto ? "tema.fechar" : "tema.mudar"))}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : "");
+    (recolhe && editavel ? botaoMudar(aberto) : "");
   el.onclick = (e) => {
     if (e.target.closest("[data-mudar-tema]")) {
       el.dataset.aberto = aberto ? "" : "1";
@@ -447,6 +522,7 @@ function chipsTemas(el, atual, onEscolher, editavel = true) {
 
 function irInicio() {
   partida = null;
+  duelo = null;
   if (modo === "online") modo = "livre";
   renderHome();
   show("home");
@@ -467,17 +543,56 @@ function comecarDiario(dia = diaHoje()) {
     return gameziNomeAntesDoDia({ nick: store("nick"), lang, guardarNick: (n) => store("nick", n), comecar: () => comecarDiario(dia) });
   }
   modo = "diario";
+  duelo = null;
   diaAtual = dia;
   comecar(gzNovaPartida({ rodadas: GZ.diario(dia) }));
 }
 
 function comecarLivre() {
+  duelo = null;
+  partidaLivre({ semente: Math.floor(Math.random() * 0x100000000), tema: temaLivre(), dif: difLivre() });
+}
+
+function partidaLivre(o) {
   modo = "livre";
-  temaDaPartida = temaLivre();
-  comecar(gzNovaPartida({ proxima: GZ.livre(temaDaPartida), vidas: GZ_VIDAS }));
+  temaDaPartida = temaValido(o.tema);
+  difDaPartida = o.dif;
+  semente = o.semente;
+  comecar(gzNovaPartida({ proxima: GZ.livre(temaDaPartida, gzRng(semente), difDaPartida), vidas: GZ_VIDAS, combo: true }));
+}
+
+function nomeModo(tema, dif) {
+  return (GZ.temas ? nomeTema(temaValido(tema)) + " · " : "") + t("dif." + dif);
+}
+
+// ───────────── desafiar um amigo (link ?desafio=, sem banco) ─────────────
+
+function quemDesafiou(d) {
+  return d.nome || t("duelo.amigo");
+}
+
+function abrirDesafio(texto) {
+  const d = gzLerDesafio(texto, GZ.temas ? GZ.temas.map((x) => x.id) : null);
+  if (!d) return;
+  $("duelo-titulo").textContent = t("duelo.titulo", { quem: quemDesafiou(d) });
+  $("duelo-sub").textContent = t("duelo.sub", { p: fmt(d.pontos) });
+  $("duelo-modo").textContent = nomeModo(d.tema, d.dif);
+  $("duelo-sim").onclick = () => {
+    $("duelo-dialog").close();
+    duelo = d;
+    partidaLivre(d);
+  };
+  $("duelo-dialog").showModal();
+}
+
+function mandarDesafio(pontos, btn) {
+  const nome = typeof gameziNick === "function" ? gameziNick(store("nick")) : "";
+  const cod = gzDesafioTexto({ semente, tema: temaDaPartida, dif: difDaPartida, pontos, nome });
+  copiar(t("duelo.texto", { p: fmt(pontos), nome: GZ.nome, modo: nomeModo(temaDaPartida, difDaPartida), url: location.origin + location.pathname + "?desafio=" + encodeURIComponent(cod) }), btn);
 }
 
 function comecar(estado) {
+  clearTimeout(avancaTimer);
   partida = estado;
   tempoMs = 0;
   chaveDesenhada = "";
@@ -516,7 +631,7 @@ function renderJogo() {
   }
   const tema = online ? s.tema : temaDaPartida;
   const comTema = GZ.temas && tema && tema !== GZ.temas[0].id;
-  $("game-title").textContent = modo === "diario" ? t("daily.kicker", { n: diaAtual }) : comTema ? nomeTema(tema) : online ? t("game.online") : t("game.free");
+  $("game-title").textContent = modo === "diario" ? t("daily.kicker", { n: diaAtual }) : duelo && !online ? t("duelo.meta", { p: fmt(duelo.pontos) }) : comTema ? nomeTema(tema) : online ? t("game.online") : t("game.free");
   const vidas = !online && s.vidasMax;
   $("game-lives").hidden = !vidas;
   if (vidas) {
@@ -527,6 +642,11 @@ function renderJogo() {
   $("game-round").textContent = `${Math.min(s.n + 1, s.rodadas.length)}/${s.rodadas.length}`;
   const meus = online ? (s.jogadores.find((j) => me && j.id === me.id) || { pontos: 0 }).pontos : s.pontos;
   $("game-score").textContent = t("game.pts", { n: fmt(meus) });
+  const vezes = !online && s.combo ? gzMultiplicador(s.seguidos) : 1;
+  const subiu = vezes > 1 && $("game-combo").textContent !== "×" + vezes;
+  $("game-combo").hidden = vezes < 2;
+  $("game-combo").textContent = "×" + vezes;
+  if (subiu) gameziPop($("game-combo"));
 
   const chave = (online ? "on" + s.comecou : "s" + s.n + ":" + s.rodadas.length) + ":" + fase + ":" + lang;
   const nova = chave !== chaveDesenhada;
@@ -535,8 +655,9 @@ function renderJogo() {
 
   const revelado = fase === "revelado";
   $("feedback").hidden = !revelado;
+  if (!revelado) $("game-next").classList.remove("avanca"); // saiu no meio da espera e começou outra
   if (revelado) {
-    $("verdict").textContent = !res ? t("on.youMissed") : res.certo ? t("game.right", { n: res.pontos }) : v === null ? t("game.timeUp") : t("game.wrong");
+    $("verdict").textContent = !res ? t("on.youMissed") : res.certo ? t("game.right", { n: res.pontos }) + (res.vezes > 1 ? ` (×${res.vezes})` : "") : v === null ? t("game.timeUp") : t("game.wrong");
     $("verdict").className = "verdict " + (res && res.certo ? "good" : "bad");
     const anfitriao = online && isHost();
     const acaba = online ? s.n + 1 >= s.rodadas.length : (s.vidasMax && s.vidas <= 0) || (!s.proxima && s.n + 1 >= s.rodadas.length);
@@ -570,12 +691,31 @@ function responderAgora(v) {
   gzResponder(partida, v, ms, GZ.avaliar);
   renderJogo();
   $("game-next").focus({ preventScroll: true });
+  if (GZ.avanca && partida.respostas[partida.n].certo) avancarSozinho();
+}
+
+// Acertou nos jogos rápidos: a próxima vem sozinha (o botão vai enchendo; tocar nele adianta). Errou, espera o toque,
+// para dar tempo de ver a resposta certa. Com uma janela aberta ou o jogo em segundo plano, espera voltar.
+const KIT_AVANCA_MS = 1000;
+
+function avancarSozinho() {
+  const s = partida, n = s.n;
+  $("game-next").style.setProperty("--avanca", KIT_AVANCA_MS + "ms");
+  $("game-next").classList.add("avanca");
+  const ir = () => {
+    if (partida !== s || s.n !== n) return;
+    if (document.hidden || document.querySelector("dialog[open]")) return void (avancaTimer = setTimeout(ir, 400));
+    proxima();
+  };
+  avancaTimer = setTimeout(ir, KIT_AVANCA_MS);
 }
 
 function proxima() {
   if (!partida) return;
   if (partida.online) return onlineProxima();
   if (partida.respostas.length <= partida.n) return;
+  clearTimeout(avancaTimer);
+  $("game-next").classList.remove("avanca");
   if (gzProxima(partida)) return terminar();
   novaRodada();
 }
@@ -607,8 +747,10 @@ function terminar() {
   const st = stats();
   st.partidas += 1;
   st.pontos += s.pontos;
-  const recorde = modo === "livre" && s.pontos > st.recorde;
-  if (recorde) st.recorde = s.pontos;
+  // Desafio de um amigo não vale recorde: dá para abrir o mesmo link de novo já sabendo as perguntas.
+  const kr = chaveRecorde(difDaPartida);
+  const recorde = modo === "livre" && !duelo && s.pontos > (st[kr] || 0);
+  if (recorde) st[kr] = s.pontos;
   store("stats", st);
   const reg = { acertos: s.pontos, certas: s.acertos, total: s.respostas.length, marcas: s.respostas.map((r) => r.certo), rodadas: s.rodadas.slice(0, s.respostas.length), respostas: s.respostas.map((r) => r.v), pontosRodada: s.respostas.map((r) => r.pontos), ms: Math.round(tempoMs) };
   if (modo === "diario" && !diarios()[diaAtual]) {
@@ -630,7 +772,9 @@ function telaResultado() {
   $("res-ranking").hidden = true;
   $("leaderboard").hidden = true;
   $("res-share").hidden = true;
+  $("res-desafiar").hidden = true;
   $("res-again").hidden = false;
+  $("res-again").className = "btn";
   $("res-again").textContent = t("btn.again");
   $("res-again").onclick = comecarLivre;
   $("res-home").onclick = irInicio;
@@ -640,19 +784,27 @@ function telaResultado() {
 function mostrarResultado(reg, recorde, agora = false) {
   const diario = modo === "diario";
   telaResultado();
-  $("res-kicker").textContent = diario ? t("daily.kicker", { n: diaAtual }) : t("game.free") + (GZ.temas ? " · " + nomeTema(temaDaPartida) : "");
+  $("res-kicker").textContent = diario ? t("daily.kicker", { n: diaAtual }) : duelo ? t("duelo.kicker", { quem: quemDesafiou(duelo), modo: nomeModo(temaDaPartida, difDaPartida) }) : t("game.free") + " · " + nomeModo(temaDaPartida, difDaPartida);
   const pontos = (n) => t("res.pts", { n: fmt(n) });
   if (agora) gameziSubirPontos($("res-score"), reg.acertos, pontos);
   else gameziPontosFixos($("res-score"), pontos(reg.acertos));
   const medalha = gameziMedalha($("res-kicker"), diario ? reg.acertos / (GZ_DIARIO_QTD * GZ_PONTOS_MAX) : null);
-  if (agora) gameziEfeitoFim(recorde || medalha === 1 ? "chuva" : medalha === 2 ? "festa" : "");
+  if (agora) gameziEfeitoFim(recorde || medalha === 1 || (duelo && !diario && reg.acertos > duelo.pontos) ? "chuva" : medalha === 2 ? "festa" : "");
   const certas = t("res.right", { a: reg.certas, b: reg.total });
   $("res-sub").textContent = diario
     ? certas + (sequenciaDiaria() > 1 ? " · " + t("res.streak", { n: sequenciaDiaria() }) : "")
-    : certas + " · " + (recorde ? t("res.record") : t("res.best", { n: fmt(stats().recorde) }));
+    : duelo
+      ? t(reg.acertos > duelo.pontos ? "duelo.ganhou" : reg.acertos < duelo.pontos ? "duelo.perdeu" : "duelo.empate", { quem: quemDesafiou(duelo), p: fmt(duelo.pontos) }) + " · " + certas
+      : certas + " · " + (recorde ? t("res.record") : t("res.best", { n: fmt(stats()[chaveRecorde(difDaPartida)] || 0) }));
   $("res-share").hidden = !diario;
   $("res-share").onclick = (e) => compartilhar(diaAtual, reg, e.currentTarget);
   $("res-again").hidden = diario;
+  if (!diario && reg.acertos > 0) {
+    $("res-desafiar").hidden = false;
+    $("res-desafiar").textContent = t(duelo ? "duelo.devolver" : "duelo.btn");
+    $("res-desafiar").onclick = (e) => mandarDesafio(reg.acertos, e.currentTarget);
+    $("res-again").className = "btn dark";
+  }
   if (diario) mostrarRanking();
   $("res-list").innerHTML = (reg.rodadas || []).map((r, i) => {
     const v = reg.respostas[i];
@@ -714,7 +866,7 @@ function sairDoJogo() {
 function kitLigar() {
   $("home-btn").onclick = () => (partida && partida.online ? sairDoJogo() : irInicio());
   $("help-btn").onclick = () => {
-    $("help-body").innerHTML = t("help.html");
+    $("help-body").innerHTML = t("help.html") + t("help.livre");
     $("help-dialog").showModal();
   };
   $("help-link").onclick = () => $("help-btn").click();
@@ -765,7 +917,11 @@ function gzIniciar(config) {
     talvezRevelar();
   }, 1000);
   if (location.hash === "#como-jogar") $("help-btn").click();
-  retomarOnline();
+  const desafio = new URLSearchParams(location.search).get("desafio");
+  if (desafio) {
+    history.replaceState(null, "", location.pathname + location.hash);
+    abrirDesafio(desafio);
+  } else retomarOnline();
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
     addEventListener("load", () => navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {}));
   }
@@ -1014,17 +1170,24 @@ function conectarCanal(codigo) {
     .on("broadcast", { event: "sala" }, () => atualizarSala().then(() => document.body.dataset.screen === "lobby" && renderSala()))
     .on("broadcast", { event: "voltar" }, () => atualizarSala().then(() => sala && mostrarSala()))
     .on("broadcast", { event: "fechou" }, () => salaFechada(t("on.closed")))
-    .on("broadcast", { event: "oi" }, () => isHost() && partida && modo === "online" && enviar("estado", { estado: partida }))
-    .subscribe((status) => {
-      if (status === "SUBSCRIBED") {
-        canal.track({ nick: store("nick") || "" });
-        enviar("sala");
-        enviar("oi");
-      }
-    });
+    .on("broadcast", { event: "oi" }, () => isHost() && partida && modo === "online" && enviar("estado", { estado: partida }));
+  gameziReacoesLigar(canal, { eu: meuId, nome: nomeNaSala });
+  canal.subscribe((status) => {
+    if (status === "SUBSCRIBED") {
+      canal.track({ nick: store("nick") || "" });
+      enviar("sala");
+      enviar("oi");
+    }
+  });
+}
+
+function nomeNaSala(id) {
+  const p = salaJogadores.find((x) => x.user_id === id);
+  return p ? p.nick : "";
 }
 
 function sairDoCanal() {
+  gameziReacoesSair();
   if (canal) {
     try { sb.removeChannel(canal); } catch (e) { /* já fechado */ }
   }

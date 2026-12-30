@@ -8,6 +8,8 @@ const GZ_PONTOS_MAX = 100; // acertou na hora
 const GZ_DIARIO_QTD = 10; // rodadas do desafio do dia e de cada partida online
 const GZ_VIDAS = 3; // partida livre: até errar 3 vezes
 const GZ_MAX_JOGADORES = 10;
+const GZ_COMBO_MAX = 5;
+const GZ_DIFICULDADES = ["facil", "medio", "dificil"]; // da partida livre; "medio" é a de sempre
 
 function gzRng(seed) {
   let a = seed >>> 0;
@@ -44,11 +46,33 @@ function gzPontosTempo(ms, segundos) {
   return GZ_PONTOS_MIN + Math.round((GZ_PONTOS_MAX - GZ_PONTOS_MIN) * k);
 }
 
+// Combo da partida livre (como no Maiorzi): cada 3 acertos seguidos somam 1 ao multiplicador, até ×5; errou, volta a ×1.
+function gzMultiplicador(seguidos) {
+  return Math.min(GZ_COMBO_MAX, 1 + Math.floor((seguidos || 0) / 3));
+}
+
+// ───────────── desafiar um amigo ─────────────
+// A partida livre é sorteada por uma semente: com a mesma semente, tema e dificuldade, as perguntas são as mesmas.
+// O link leva isso, os pontos e o nome de quem desafiou: ?desafio=<semente>.<tema>.<f|m|d>.<pontos>.<nome>
+
+function gzDesafioTexto({ semente, tema, dif, pontos, nome }) {
+  return [(semente >>> 0).toString(36), tema || "", dif[0], pontos, nome || ""].join(".");
+}
+
+// Lê o texto do link (temas: os ids do jogo). Devolve null se não for um desafio de verdade.
+function gzLerDesafio(texto, temas) {
+  const m = /^([0-9a-z]{1,7})\.([a-z0-9]*)\.([fmd])\.(\d{1,7})\.([\s\S]*)$/.exec(String(texto || ""));
+  if (!m) return null;
+  const semente = parseInt(m[1], 36), pontos = Number(m[4]);
+  if (semente > 0xffffffff || pontos < 1 || (temas && !temas.includes(m[2]))) return null;
+  return { semente, tema: m[2] || null, dif: GZ_DIFICULDADES.find((d) => d[0] === m[3]), pontos, nome: m[5].replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, 16) };
+}
+
 // ───────────── sozinho ─────────────
 // rodadas: lista pronta (desafio do dia); proxima: gerador de rodadas sem fim (partida livre, que acaba nas vidas).
 
-function gzNovaPartida({ rodadas = [], proxima = null, vidas = 0 }) {
-  const s = { rodadas: rodadas.slice(), proxima, n: 0, respostas: [], pontos: 0, acertos: 0, vidas, vidasMax: vidas, fim: false };
+function gzNovaPartida({ rodadas = [], proxima = null, vidas = 0, combo = false }) {
+  const s = { rodadas: rodadas.slice(), proxima, n: 0, respostas: [], pontos: 0, acertos: 0, vidas, vidasMax: vidas, combo, seguidos: 0, fim: false };
   if (!s.rodadas.length && proxima) s.rodadas.push(proxima());
   s.fim = !s.rodadas.length;
   return s;
@@ -59,6 +83,11 @@ function gzResponder(s, v, ms, avaliar) {
   if (s.fim || s.respostas.length > s.n) return null;
   const r = v === null || v === undefined ? { certo: false, pontos: 0 } : avaliar(s.rodadas[s.n], v, ms);
   const resp = { v: v === undefined ? null : v, ms: Math.round(ms), certo: !!r.certo, pontos: r.certo ? r.pontos : 0 };
+  if (s.combo && resp.certo) {
+    resp.vezes = gzMultiplicador(s.seguidos);
+    resp.pontos *= resp.vezes;
+  }
+  s.seguidos = resp.certo ? s.seguidos + 1 : 0;
   s.respostas.push(resp);
   s.pontos += resp.pontos;
   if (resp.certo) s.acertos += 1;

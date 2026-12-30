@@ -84,13 +84,13 @@ function mzDesenhar(el, r, e) {
       const b = ev.target.closest("[data-pad]");
       if (b) mzTocar(r, Number(b.dataset.pad), token);
     };
-    r.seq.forEach((c, i) => setTimeout(() => token === mzToken && mzAcender(c, Math.round(MZ_MOSTRA_MS * 0.62)), 500 + i * MZ_MOSTRA_MS));
+    r.seq.forEach((c, i) => setTimeout(() => token === mzToken && mzAcender(c, Math.round(mzMostra(r) * 0.62)), 500 + i * mzMostra(r)));
     setTimeout(() => {
       if (token !== mzToken) return;
       mzPodeTocar = true;
       el.querySelectorAll(".pad").forEach((b) => (b.disabled = false));
       $("mz-msg").textContent = t("mz.vez");
-    }, 500 + r.seq.length * MZ_MOSTRA_MS);
+    }, 500 + r.seq.length * mzMostra(r));
     return;
   }
   mzToken += 1;
@@ -122,7 +122,8 @@ gzIniciar({
   nome: "Memorizi",
   inicio: MZ_INICIO,
   diario: mzDiario,
-  livre: (tema) => mzLivre(tema),
+  livre: mzLivre,
+  avanca: true,
   online: (tema) => mzOnline(tema),
   temas: MZ_LISTA_TEMAS.map((id) => ({ id, nome: MZ_NOMES_TEMAS[id] })),
   segundos: mzSegundos,

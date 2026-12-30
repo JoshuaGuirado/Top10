@@ -20,7 +20,7 @@ function ejDesenhar(el, r, e) {
   const revelado = e.fase === "revelado";
   el.innerHTML = `<p class="emojis">${escapeHtml(item.emojis)}</p>
     <p class="ej-q">${escapeHtml(t("ej.q." + item.cat))}</p>
-    <div class="opcoes">${r.opcoes.map((id) => {
+    <div class="opcoes ${r.opcoes.length > 4 ? "muitas" : ""}">${r.opcoes.map((id) => {
       const cls = revelado ? (id === r.id ? "right" : id === e.v ? "wrong" : "") : id === e.v ? "chosen" : "";
       return `<button type="button" class="opcao ${cls}" data-op="${id}" ${e.fase === "jogando" ? "" : "disabled"}>${escapeHtml(tr(ejItem(id).nome))}</button>`;
     }).join("")}</div>`;
@@ -36,10 +36,11 @@ gzIniciar({
   nome: "Emojizi",
   inicio: EJ_INICIO,
   diario: ejDiario,
-  livre: (tema) => ejLivre(tema),
+  livre: ejLivre,
+  avanca: true,
   online: (tema) => ejOnline(tema),
   temas: EJ_TEMAS.map((id) => ({ id, nome: EJ_NOMES_TEMAS[id] })),
-  segundos: () => EJ_SEGUNDOS,
+  segundos: ejSegundos,
   avaliar: ejAvaliar,
   valida: ejValida,
   desenhar: ejDesenhar,

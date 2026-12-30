@@ -47,3 +47,16 @@ test("ranking do dia: 'Melhor que X%' só com 5 ou mais e da metade para cima", 
   const f = (posicao, total) => ctx.gameziMelhorQue({ posicao, total });
   assert.deepEqual([f(1, 5), f(2, 5), f(3, 5), f(1, 4), f(3, 40), f(1, 200), ctx.gameziMelhorQue(null)], [80, 60, null, null, 92, 99, null]);
 });
+
+test("reações do online: todos os jogos carregam, ligam no canal antes do subscribe e desligam ao sair", () => {
+  const JOGOS = JSON.parse(ler("gamezi-conta.js").match(/GAMEZI_JOGOS = (\[[^\]]*\])/)[1]);
+  assert.ok(ler("sw.js").includes('"gamezi-reacoes.js"'));
+  for (const jogo of JOGOS) {
+    const html = ler(jogo + "/index.html");
+    assert.ok(html.includes("../gamezi-reacoes.js"), jogo);
+    const online = ler(html.includes("gamezi-kit.js") ? "gamezi-kit.js" : jogo + "/js/online.js");
+    const liga = online.indexOf("gameziReacoesLigar("), assina = online.search(/(canal|channel)\.subscribe\(/);
+    assert.ok(liga > 0 && assina > liga, jogo + ": liga antes do subscribe");
+    assert.ok(online.includes("gameziReacoesSair()"), jogo);
+  }
+});

@@ -34,6 +34,7 @@ const fzEscolhida = new Map(); // ids da rodada → id da foto que apareceu
 const fzFocos = new Map(); // endereço da foto → ponto com mais detalhe { x, y } (em %), achado na hora
 const fzDims = new Map(); // endereço da foto → [largura, altura]
 let fzN = 0; // nível da foto na rodada da vez (0 = bem ampliada)
+let fzZoomDaVez = FZ_ZOOM; // os zooms da rodada (a dificuldade da partida livre muda)
 let fzAtual = null; // foto da rodada da vez
 let fzResponder = null;
 let fzVez = 0; // muda a cada rodada desenhada (para ignorar respostas atrasadas da busca)
@@ -237,7 +238,7 @@ function fzAdiantar() {
 
 function fzImg(dados, foto, n, inteira) {
   const f = fzFocos.get(dados.src) || fzFoco(foto);
-  const z = inteira ? 1 : FZ_ZOOM[n];
+  const z = inteira ? 1 : fzZoomDaVez[n];
   return `<img class="fz-img ${inteira ? "inteira" : ""}" src="${escapeHtml(dados.src)}"${fzSemCors.has(dados.src) ? "" : ' crossorigin="anonymous"'} alt="" draggable="false" style="transform-origin:${f.x}% ${f.y}%;transform:scale(${z})">`;
 }
 
@@ -258,7 +259,7 @@ function fzEnquadrar(img, foto, dados) {
   img.style.objectPosition = `${x.pos}% ${y.pos}%`;
   img.dataset.px = x.ponto;
   img.dataset.py = y.ponto;
-  fzZoom(img, FZ_ZOOM[fzN]);
+  fzZoom(img, fzZoomDaVez[fzN]);
 }
 
 // Amplia a foto. Com o ponto conferido, a origem do zoom é escolhida para o ponto ficar no MEIO do quadro
@@ -280,6 +281,7 @@ function fzDesenhar(el, r, e) {
     fzResponder = e.responder;
     if (!e.nova) return;
     fzN = 0;
+    fzZoomDaVez = fzZooms(r);
     fzAtual = null;
     const vez = ++fzVez;
     el.innerHTML = `<div class="fz-quadro carregando" id="fz-quadro"><span class="fz-espera">${escapeHtml(t("fz.loading"))}</span></div>
@@ -339,13 +341,13 @@ function fzDesenhar(el, r, e) {
 function fzAtualizar() {
   if (!$("fz-vale")) return;
   $("fz-vale").innerHTML = `<span class="fz-niveis">${FZ_PONTOS.map((_, i) => `<i class="${i < fzN ? "usado" : i === fzN ? "agora" : ""}"></i>`).join("")}</span> ${escapeHtml(t("fz.worth", { n: FZ_PONTOS[fzN] }))}`;
-  $("fz-mais").hidden = fzN >= FZ_ZOOM.length - 1 || !fzAtual;
+  $("fz-mais").hidden = fzN >= fzZoomDaVez.length - 1 || !fzAtual;
   const img = document.querySelector("#fz-quadro .fz-img");
-  if (img && fzAtual) fzZoom(img, FZ_ZOOM[fzN]);
+  if (img && fzAtual) fzZoom(img, fzZoomDaVez[fzN]);
 }
 
 function fzAbrirMais() {
-  if (fzN < FZ_ZOOM.length - 1) fzN += 1;
+  if (fzN < fzZoomDaVez.length - 1) fzN += 1;
   fzAtualizar();
 }
 
@@ -367,7 +369,7 @@ function fzChutar(texto) {
   const inp = $("fz-chute");
   inp.value = "";
   $("fz-sug").innerHTML = "";
-  $("fz-msg").textContent = fzN < FZ_ZOOM.length - 1 ? t("fz.notIt", { g }) : t("fz.notItLast", { g });
+  $("fz-msg").textContent = fzN < fzZoomDaVez.length - 1 ? t("fz.notIt", { g }) : t("fz.notItLast", { g });
   inp.classList.remove("shake");
   void inp.offsetWidth;
   inp.classList.add("shake");
@@ -387,11 +389,11 @@ gzIniciar({
   nome: "Fotozi",
   inicio: FZ_INICIO,
   diario: fzDiario,
-  livre: (tema) => fzLivre(tema),
+  livre: fzLivre,
   online: (tema, qtd) => fzOnline(tema, qtd),
   quantias: FZ_QUANTIAS,
   temas: FZ_TEMAS.map((id) => ({ id, nome: FZ_NOMES_TEMAS[id] })),
-  segundos: () => FZ_SEGUNDOS,
+  segundos: fzSegundos,
   avaliar: fzAvaliar,
   valida: fzValida,
   desenhar: fzDesenhar,

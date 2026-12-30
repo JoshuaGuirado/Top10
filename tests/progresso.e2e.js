@@ -23,6 +23,8 @@ const server = http.createServer((req, res) => {
   const base = `http://localhost:${server.address().port}/`;
   const browser = await playwright.chromium.launch(fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {});
   const step = (name) => console.log("ok -", name);
+  // "Próxima" sozinho: depois de um acerto a partida pode já ter seguido (KIT_AVANCA_MS), e aí o botão não faz nada.
+  const seguir = (p) => p.evaluate(() => document.getElementById("game-next").click());
   const errors = [];
 
   // Um aparelho = um contexto (armazenamento próprio). O banco falso mora no localStorage, então é copiado de um para o outro.
@@ -60,7 +62,7 @@ const server = http.createServer((req, res) => {
   await A.click("#daily-btn");
   for (let i = 0; i < 10; i++) {
     await A.evaluate((i) => responderAgora(rodadaDaVez().resposta + (i > 6 ? 1 : 0)), i);
-    await A.click("#game-next");
+    await seguir(A);
   }
   await A.waitForSelector("#screen-results:not([hidden])");
   const hoje = await A.evaluate(() => gameziDiaDe("contazi"));
