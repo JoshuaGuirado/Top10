@@ -29,8 +29,8 @@ begin
   raise notice 'progresso ok (junta, privado, só pela função)';
 
   -- resultado impossível pelo tempo
-  foreach j in array array['datazi', 'maisoumenozi', 'cravazi', 'tamanhozi', 'emojizi', 'contazi', 'memorizi', 'fotozi', 'censurazi', 'corzi'] loop
-    dia := ((now() at time zone 'utc')::date - (case when j in ('fotozi','censurazi','corzi') then date '2026-10-26' when j in ('emojizi','contazi','memorizi') then date '2026-10-23'
+  foreach j in array array['datazi', 'maisoumenozi', 'cravazi', 'tamanhozi', 'emojizi', 'contazi', 'memorizi', 'fotozi', 'censurazi', 'corzi', 'gamezi'] loop
+    dia := ((now() at time zone 'utc')::date - (case when j = 'gamezi' then date '2026-12-30' when j in ('fotozi','censurazi','corzi') then date '2026-10-26' when j in ('emojizi','contazi','memorizi') then date '2026-10-23'
       when j = 'tamanhozi' then date '2026-10-13' when j = 'datazi' then date '2026-10-08' else date '2026-10-09' end)) + 2;
     for n in 1..2 loop
       recusou := false;

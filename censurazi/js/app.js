@@ -126,6 +126,7 @@ gzIniciar({
   nome: "Censurazi",
   inicio: CS_INICIO,
   diario: csDiario,
+  circuito: csCircuito,
   livre: csLivre,
   online: (tema) => csOnline(tema),
   temas: CS_TEMAS.map((id) => ({ id, nome: CS_NOMES_TEMAS[id] })),

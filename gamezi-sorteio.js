@@ -36,7 +36,7 @@ function gameziPoolDoDia(pools, dia) {
 
 // Os ids do desafio de um dia, ou null se nesse dia ainda valia o sorteio antigo.
 // o: { dia, qtd, semente, pools, ids(pool): os que podem sair, antes(dia): ids do sorteio antigo de um dia,
-//      serve(id, escolhidos): opcional, se o id combina com os que já saíram no mesmo dia }
+//      serve(id, escolhidos, dia): opcional, se o id combina com os que já saíram no mesmo dia }
 function gameziSemRepetir(o) {
   if (!gameziPoolDoDia(o.pools, o.dia).semRepetir) return null;
   var f = gameziFilas[o.semente];
@@ -70,7 +70,7 @@ function gameziTirarDoDia(f, o, dia) {
   var escolhidos = [];
   while (escolhidos.length < o.qtd) {
     var i = -1;
-    for (var k = 0; k < f.fila.length && i < 0; k++) if (!o.serve || o.serve(f.fila[k], escolhidos)) i = k;
+    for (var k = 0; k < f.fila.length && i < 0; k++) if (!o.serve || o.serve(f.fila[k], escolhidos, dia)) i = k;
     if (i < 0) {
       if (!f.usados.length) break; // não há itens que combinem
       // Nova volta: os usados voltam misturados, com o terço mais recente no fim.
@@ -83,4 +83,24 @@ function gameziTirarDoDia(f, o, dia) {
   }
   escolhidos.forEach(function (id) { gameziUsou(f, id); });
   return escolhidos;
+}
+
+// Gamezi do dia (pasta dia/): uma rodada de cada jogo. O dia 1 é 30/12/2026. O item é outro sorteio, também sem repetir,
+// e nunca é um dos que caem no desafio do próprio jogo no mesmo dia (quem joga os dois não vê a mesma pergunta).
+// o: { dia: o dia no jogo, inicio: Date.UTC do dia 1 do jogo, semente (só dele), pools (os do desafio do dia do jogo),
+//      ids(pool), doDia(dia): ids do desafio do jogo naquele dia }
+var GAMEZI_DIA_INICIO = Date.UTC(2026, 11, 30);
+var gameziPoolsDia = {}; // semente → as linhas do POOLS que valem para o Gamezi do dia (sempre os mesmos objetos)
+
+function gameziUmPorDia(o) {
+  var desde = (GAMEZI_DIA_INICIO - o.inicio) / 864e5 + 1;
+  if (!gameziPoolsDia[o.semente]) {
+    var valendo = gameziPoolDoDia(o.pools, desde);
+    gameziPoolsDia[o.semente] = [Object.assign({}, valendo, { desde: desde, semRepetir: true })]
+      .concat(o.pools.filter(function (p) { return p.desde > desde; }).map(function (p) { return Object.assign({}, p, { semRepetir: true }); }));
+  }
+  return gameziSemRepetir({
+    dia: Math.max(o.dia, desde), qtd: 1, semente: o.semente, pools: gameziPoolsDia[o.semente], ids: o.ids, antes: function () { return []; },
+    serve: function (id, ja, dia) { return o.doDia(dia).indexOf(id) < 0; },
+  })[0];
 }

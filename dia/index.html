@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR" data-cor="gamezi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gamezi do dia · uma rodada de cada jogo e uma nota só</title>
+  <meta name="description" content="Gamezi do dia: um circuito com uma rodada de cada um dos 12 jogos do Gamezi e uma nota só. Todo mundo joga as mesmas rodadas, com ranking do dia.">
+  <meta name="theme-color" content="#FFF4DE" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171717" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../brand/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta property="og:title" content="Gamezi do dia · uma rodada de cada jogo e uma nota só">
+  <meta property="og:description" content="12 jogos, 12 rodadas, uma nota. Quanto você faz hoje?">
+  <meta property="og:image" content="https://top10-bay.vercel.app/brand/gamezi-og.png">
+  <script>try { var t = localStorage.getItem("tt:theme"); if (t) document.documentElement.dataset.theme = JSON.parse(t); } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap">
+  <link rel="stylesheet" href="../gamezi-kit.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../gamezi-visual.css">
+  <!-- Métricas da Vercel (Web Analytics): visitas por página, sem cookies e sem dados pessoais -->
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script src="../gamezi-brilho.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-left">
+      <a class="icon-btn gamezi-back" id="voltar" href="../" data-i18n-aria="nav.back" aria-label="Voltar para o Gamezi"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+      <a class="logo-btn" id="logo" href="../" aria-label="Gamezi">
+        <img class="logo logo-light" src="../brand/gamezi-logo.svg" alt="Gamezi">
+        <img class="logo logo-dark" src="../brand/gamezi-logo-dark.svg" alt="" aria-hidden="true">
+      </a>
+      <div class="gd-hud" id="hud" hidden>
+        <div><b id="hud-jogo"></b><small id="hud-pedido"></small></div>
+        <span class="gd-pontos" id="hud-pontos"></span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="help-btn" data-i18n-aria="help.title" aria-label="Como jogar"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg></button>
+      <button type="button" class="icon-btn" id="settings-btn" data-i18n-aria="nav.settings" aria-label="Configurações"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+    </div>
+  </div>
+
+  <main>
+    <!-- Início: jogar (ou continuar) o de hoje e os dias da semana -->
+    <section id="screen-home" class="screen home">
+      <div class="home-head">
+        <h1 class="gd-nome" data-i18n="nome">Gamezi do dia</h1>
+        <p class="home-tag" data-i18n="tag">Uma rodada de cada jogo e uma nota só.</p>
+      </div>
+      <div class="home-card daily" id="daily-card"></div>
+      <div class="gd-jogos" id="gd-jogos"></div>
+    </section>
+
+    <!-- A rodada: a tela do próprio jogo num quadro (o próximo carrega escondido) -->
+    <section id="screen-game" class="screen gd-tela" hidden>
+      <div class="gd-pontinhos" id="pontinhos" aria-hidden="true"></div>
+      <div class="gd-palco" id="palco">
+        <div class="gd-espera" id="espera"><p id="espera-txt"></p><button type="button" class="btn" id="espera-btn" data-i18n="btn.retry" hidden></button></div>
+      </div>
+      <div class="gd-barra" id="barra" aria-live="polite" hidden>
+        <b class="gd-ganhou" id="ganhou"></b>
+        <button type="button" class="btn big" id="seguir"><span id="seguir-txt"></span><small id="seguir-sub"></small></button>
+      </div>
+    </section>
+
+    <!-- Resultado: a nota, o ranking do dia e as rodadas -->
+    <section id="screen-results" class="screen" hidden>
+      <div class="result-head">
+        <p class="kicker" id="res-kicker"></p>
+        <p class="result-score" id="res-score"></p>
+        <p class="muted" id="res-sub"></p>
+        <div class="actions center">
+          <button type="button" class="btn" id="res-share" data-i18n="btn.share">Compartilhar</button>
+          <button type="button" class="btn ghost" id="res-home" data-i18n="btn.home">Início</button>
+        </div>
+      </div>
+      <div class="leaderboard" id="leaderboard" hidden></div>
+      <h3 data-i18n="res.rodadas">As 12 rodadas</h3>
+      <div class="gd-lista" id="res-lista"></div>
+    </section>
+  </main>
+
+  <dialog class="dialog" id="help-dialog">
+    <div class="dialog-inner">
+      <div class="dialog-head"><h2 data-i18n="help.title">Como jogar</h2><button type="button" class="text-btn" data-close data-i18n="btn.close">Fechar</button></div>
+      <div class="help-body" id="help-body"></div>
+    </div>
+  </dialog>
+  <dialog class="dialog settings-dialog" id="settings-dialog">
+    <div class="dialog-inner">
+      <div class="dialog-head"><h2 data-i18n="nav.settings">Configurações</h2><button type="button" class="text-btn" data-close data-i18n="btn.close">Fechar</button></div>
+      <label class="setting-row fora-da-rodada"><span data-i18n="nav.lang">Idioma</span>
+        <select id="lang-select" class="lang-select"><option value="pt">Português</option><option value="en">English</option><option value="es">Español</option></select>
+      </label>
+      <div class="setting-row fora-da-rodada"><span data-i18n="nav.theme">Tema</span><button type="button" class="icon-btn" id="theme-btn"></button></div>
+    </div>
+  </dialog>
+
+  <script src="../topzi/js/config.js"></script>
+  <script src="../gamezi-conta.js"></script>
+  <script src="../gamezi-ranking.js"></script>
+  <script src="../gamezi-progresso.js"></script>
+  <script src="../gamezi-efeitos.js"></script>
+  <script src="../gamezi-musica.js"></script>
+  <script src="js/jogo.js"></script>
+  <script src="js/textos.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

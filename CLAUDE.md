@@ -46,6 +46,16 @@
   Número que muda com o tempo leva a data na pergunta ("até 2022").
 - Mudou carta do Patozi (nova ou resposta)? Rode `node supabase/gerar-respostas.js` e mande o `supabase/patozi-respostas.sql`
   para rodar no Supabase: o banco calcula os pontos do Pato do dia com essas respostas (o `tests/patozi.test.js` acusa).
+- Gamezi do dia (`dia/`, chaves `gd:*`, dia 1 = 30/12/2026): um circuito com UMA rodada de cada um dos 12 jogos e uma nota só (0 a 100 por
+  rodada, até 1.200), com ranking (`gamezi_diario`, `gamezi_registrar_diario`, `gamezi_ranking_dia('gamezi', …)`). Cada rodada é a tela
+  do próprio jogo num quadro: `../<jogo>/index.html#circuito=N`. `gamezi-circuito.js` (raiz, no `<head>` dos jogos ANTES do
+  `gamezi-brilho.js`) faz a conversa: o jogo chama `gameziCircuitoLigar(…)` no `iniciar()` e `gameziCircuitoFim(pontos, ms)` ao
+  responder; nesse modo não grava nada dele, e o "Próximo" é da página de fora. O que some da tela do jogo está no fim do `gamezi-visual.css`
+  (`.gz-circuito`). A rodada do dia é a `<prefixo>Circuito(dia)` do `js/jogo.js` (Topzi: `circuitoList`, 1 minuto para a lista): nunca é
+  item do desafio do próprio jogo naquele dia, e o dia 1 está fixado em `tests/dia.test.js`. Regra, ordem ou jogo novo no circuito: só
+  com data marcada (muda a nota máxima, aqui e no `schema.sql`). Não entra nas ligas; vale para a sequência, o nível e o
+  `gamezi_uso`. No portal é a faixa `#dia-card` em cima da grade (baixinha, para a grade continuar cabendo no celular). O teste
+  `tests/dia.e2e.js` joga as 12 rodadas (`FOTOS=pasta` guarda as telas).
 - Desafio do dia sem repetir: `gamezi-sorteio.js` (raiz; Datazi, Cravazi, Patozi, Emojizi, Censurazi e Fotozi), a partir de 31/12/2026: um item só
   volta depois que todos saíram. Vale para a linha do `*_DIARIO_POOLS` com `semRepetir: true`; **toda linha nova desses jogos
   leva `semRepetir: true`** (sem isso, volta o sorteio antigo). `tests/sorteio.test.js` fixa os dias que já passaram.

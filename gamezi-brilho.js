@@ -5,6 +5,7 @@
 // abrir escura, sem piscar.
 
 (function () {
+  if (window.GAMEZI_CIRCUITO) return; // dentro do Gamezi do dia, quem escurece é a página de fora
   var CHAVE = "gz:brilho";
   var MINIMO = 10;
   var TEXTO = { pt: "Brilho", en: "Brightness", es: "Brillo" };

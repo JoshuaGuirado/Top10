@@ -61,6 +61,7 @@ function gameziDadosLocais() {
     fotozi: { stats: gameziLer("fz:stats") || {}, diario: gameziLer("fz:diario") || {} },
     censurazi: { stats: gameziLer("cs:stats") || {}, diario: gameziLer("cs:diario") || {} },
     corzi: { stats: gameziLer("cr:stats") || {}, diario: gameziLer("cr:diario") || {} },
+    gamezi: { diario: gameziLer("gd:diario") || {} }, // o Gamezi do dia (pasta dia/)
   };
 }
 
@@ -69,11 +70,13 @@ var GAMEZI_INICIO = {
   topzi: Date.UTC(2026, 9, 1), patozi: Date.UTC(2026, 9, 8), datazi: Date.UTC(2026, 9, 8), maisoumenozi: Date.UTC(2026, 9, 9),
   cravazi: Date.UTC(2026, 9, 9), tamanhozi: Date.UTC(2026, 9, 13), emojizi: Date.UTC(2026, 9, 23), contazi: Date.UTC(2026, 9, 23),
   memorizi: Date.UTC(2026, 9, 23), fotozi: Date.UTC(2026, 9, 26), censurazi: Date.UTC(2026, 9, 26), corzi: Date.UTC(2026, 9, 26),
+  gamezi: Date.UTC(2026, 11, 30), // o Gamezi do dia (pasta dia/): uma rodada de cada jogo
 };
 
 // Métrica de uso (eventos do Vercel Web Analytics; o painel da Vercel mostra os eventos no plano Pro). Nunca leva
 // nome, e-mail nem nada da pessoa: só o jogo e o que aconteceu. Sem a Vercel (arquivo aberto direto), não faz nada.
 function gameziEvento(nome, dados) {
+  if (typeof GAMEZI_CIRCUITO !== "undefined" && GAMEZI_CIRCUITO) return;
   try { if (typeof window !== "undefined" && typeof window.va === "function") window.va("event", { name: nome, data: dados || {} }); } catch (e) { /* métrica nunca atrapalha o jogo */ }
 }
 
@@ -87,11 +90,11 @@ function gameziDiaDe(jogo, quando) {
   return Math.floor((gameziHojeUTC(quando) - GAMEZI_INICIO[jogo]) / 864e5) + 1;
 }
 
-// Números dos desafios do dia que cada jogo terminou neste aparelho: { topzi: [24, 25], … }.
+// Números dos desafios do dia que cada jogo terminou neste aparelho: { topzi: [24, 25], …, gamezi: [1] (o Gamezi do dia) }.
 function gameziDesafiosFeitos(d) {
   d = d || gameziDadosLocais();
   var out = {};
-  GAMEZI_JOGOS.forEach(function (j) {
+  GAMEZI_JOGOS.concat("gamezi").forEach(function (j) {
     var reg = (j === "topzi" ? d.topzi && d.topzi.diaria : d[j] && d[j].diario) || {};
     out[j] = Object.keys(reg).filter(function (k) {
       return j !== "patozi" || (reg[k] && reg[k].pontos && reg[k].pontos.length >= 5); // o Pato do dia só conta inteiro
@@ -161,7 +164,7 @@ function gameziDiasJogados(d) {
 // dia de qualquer jogo. { dias, jogouHoje, hoje: quantos jogos já fez hoje }
 function gameziSequenciaAtual(d, quando) {
   var dias = gameziDiasJogados(d), hoje = gameziHojeUTC(quando) / 864e5, feitos = gameziDesafiosFeitos(d), deHoje = 0;
-  Object.keys(feitos).forEach(function (j) { if (feitos[j].indexOf(gameziDiaDe(j, quando)) >= 0) deHoje++; });
+  GAMEZI_JOGOS.forEach(function (j) { if (feitos[j].indexOf(gameziDiaDe(j, quando)) >= 0) deHoje++; });
   return { dias: gameziContarDias(dias, hoje).dias, jogouHoje: !!dias[hoje], hoje: deHoje };
 }
 
@@ -239,7 +242,7 @@ var GAMEZI_CONQUISTAS = [
   { id: "nivel10", nome: ["Nível 10", "Level 10", "Nivel 10"], como: ["Chegue ao nível 10", "Reach level 10", "Llega al nivel 10"], ok: function (p) { return p.nivel >= 10; } },
 ];
 
-// XP: 10 por partida, 15 por desafio do dia, 1 por acerto no Topzi e 5 por vez que escapou no Patozi.
+// XP: 10 por partida, 15 por desafio do dia (e pelo Gamezi do dia), 1 por acerto no Topzi e 5 por vez que escapou no Patozi.
 // Nível n começa em 50·n·(n−1) XP (nível 2 com 100, 3 com 300, 4 com 600…).
 function gameziProgresso(d) {
   d = d || gameziDadosLocais();
@@ -259,10 +262,11 @@ function gameziProgresso(d) {
     var st = (d[j] && d[j].stats) || {};
     return { partidas: st.partidas || 0, dias: Object.keys((d[j] && d[j].diario) || {}), reg: d[j] && d[j].diario, inicio: GAMEZI_INICIO[j] / 864e5 };
   });
+  var diasGamezi = Object.keys((d.gamezi && d.gamezi.diario) || {}); // o Gamezi do dia vale como um desafio do dia
   var p = {
     partidas: (tz.games || 0) + (pz.partidas || 0) + (dz.partidas || 0) + (mm.partidas || 0) + (cz.partidas || 0) + (tm.partidas || 0) + novos.reduce(function (n, j) { return n + j.partidas; }, 0),
-    desafios: diasTopzi.length + diasPatozi.length + diasDatazi.length + diasMais.length + diasCravazi.length + diasTamanhozi.length + novos.reduce(function (n, j) { return n + j.dias.length; }, 0),
-    sequencia: Math.max.apply(null, [gameziSequencia(diasTopzi, (d.topzi || {}).diaria, GAMEZI_INICIO.topzi / 864e5), gameziSequencia(diasPatozi, (d.patozi || {}).diario, GAMEZI_INICIO.patozi / 864e5), gameziSequencia(diasDatazi, (d.datazi || {}).diario, GAMEZI_INICIO.datazi / 864e5), gameziSequencia(diasMais, (d.maisoumenozi || {}).diario, GAMEZI_INICIO.maisoumenozi / 864e5), gameziSequencia(diasCravazi, (d.cravazi || {}).diario, GAMEZI_INICIO.cravazi / 864e5), gameziSequencia(diasTamanhozi, (d.tamanhozi || {}).diario, GAMEZI_INICIO.tamanhozi / 864e5)].concat(novos.map(function (j) { return gameziSequencia(j.dias, j.reg, j.inicio); }))),
+    desafios: diasGamezi.length + diasTopzi.length + diasPatozi.length + diasDatazi.length + diasMais.length + diasCravazi.length + diasTamanhozi.length + novos.reduce(function (n, j) { return n + j.dias.length; }, 0),
+    sequencia: Math.max.apply(null, [gameziSequencia(diasGamezi, (d.gamezi || {}).diario, GAMEZI_INICIO.gamezi / 864e5), gameziSequencia(diasTopzi, (d.topzi || {}).diaria, GAMEZI_INICIO.topzi / 864e5), gameziSequencia(diasPatozi, (d.patozi || {}).diario, GAMEZI_INICIO.patozi / 864e5), gameziSequencia(diasDatazi, (d.datazi || {}).diario, GAMEZI_INICIO.datazi / 864e5), gameziSequencia(diasMais, (d.maisoumenozi || {}).diario, GAMEZI_INICIO.maisoumenozi / 864e5), gameziSequencia(diasCravazi, (d.cravazi || {}).diario, GAMEZI_INICIO.cravazi / 864e5), gameziSequencia(diasTamanhozi, (d.tamanhozi || {}).diario, GAMEZI_INICIO.tamanhozi / 864e5)].concat(novos.map(function (j) { return gameziSequencia(j.dias, j.reg, j.inicio); }))),
     listaCompleta: tz.perfect || 0,
     venceuLista: (tz.vsWins || 0) + diasTopzi.filter(function (k) { var r = d.topzi.diaria[k]; return r && r.score > r.total / 2; }).length,
     escapou: pz.escapou || 0,

@@ -283,6 +283,7 @@ Object.assign(TEXTS, {
   "fb.tried": ["\"{text}\" já foi tentado. Tente outro!", "\"{text}\" was already tried. Try another!", "\"{text}\" ya se intentó. ¡Prueba otro!"],
   "fb.notIn": ["\"{text}\" não está na lista.", "\"{text}\" isn't on the list.", "\"{text}\" no está en la lista."],
   "fb.timeUp": ["Acabou o tempo de {nome}!", "{nome} ran out of time!", "¡Se acabó el tiempo de {nome}!"],
+  "fb.timeOver": ["Acabou o tempo!", "Time's up!", "¡Se acabó el tiempo!"],
   "fb.pass": ["Passa a vez.", "Next player.", "Pasa el turno."],
   "fb.noLives": ["Acabaram as vidas!", "Out of lives!", "¡Se acabaron las vidas!"],
   "fb.noLivesTeam": ["Acabaram as vidas da equipe!", "The team is out of lives!", "¡Se acabaron las vidas del equipo!"],

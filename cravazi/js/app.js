@@ -439,6 +439,7 @@ function iniciar() {
   renderTema();
   carregarInicio();
   ligar();
+  if (GAMEZI_CIRCUITO) return gameziCircuitoLigar((dia) => comecarSolo("circuito", [czCircuito(dia)]));
   irInicio();
   if (location.hash === "#como-jogar") $("help-btn").click();
   retomarOnline();

@@ -86,3 +86,8 @@ function czrAvaliar(r, v, ms) {
 function czrValida(r, v) {
   return Number.isInteger(v) && r.opcoes.includes(v);
 }
+
+// Gamezi do dia: uma rodada do meio da partida (6 cores, alternativas pintadas).
+function czrCircuito(dia) {
+  return czrRodada(6, gzRng(dia * 7919 + 2061));
+}

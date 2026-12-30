@@ -65,7 +65,9 @@
       ligas: ["👥 Ligas", "👥 Leagues", "👥 Ligas"],
     };
     // Jogos e o dia 1 do desafio de cada um (mesma conta dos jogos).
+    // O primeiro é o Gamezi do dia (uma rodada de cada jogo), na pasta dia/.
     var JOGOS = [
+      { id: "gamezi", pasta: "dia", nome: "Gamezi do dia", nomes: ["Gamezi do dia", "Daily Gamezi", "Gamezi del día"], inicio: GAMEZI_INICIO.gamezi, dia: ["Todos os jogos #{n}", "Every game #{n}", "Todos los juegos #{n}"], pts: ["pontos (máx. 1.200)", "points (max 1,200)", "puntos (máx. 1.200)"] },
       { id: "topzi", nome: "Topzi", inicio: Date.UTC(2026, 9, 1), dia: ["Lista do dia #{n}", "Daily list #{n}", "Lista del día #{n}"], pts: ["pontos (máx. 55)", "points (max 55)", "puntos (máx. 55)"] },
       { id: "patozi", nome: "Patozi", inicio: Date.UTC(2026, 9, 8), dia: ["Pato do dia #{n}", "Daily duck #{n}", "Pato del día #{n}"], pts: ["pontos (máx. 500)", "points (max 500)", "puntos (máx. 500)"] },
       { id: "datazi", nome: "Datazi", inicio: Date.UTC(2026, 9, 8), dia: ["Datazi do dia #{n}", "Daily Datazi #{n}", "Datazi del día #{n}"], pts: ["na ordem certa (de 8)", "in the right order (of 8)", "en el orden correcto (de 8)"] },
@@ -96,7 +98,7 @@
     function renderAbas() {
       document.getElementById("tabs").innerHTML = '<button type="button" role="tab" class="rank-tab rank-tab-ligas" data-jogo="ligas" aria-selected="' + (escolhido === "ligas") + '">' +
         gameziEsc(tr(T.ligas)) + "</button>" + JOGOS.map(function (j) {
-        return '<button type="button" role="tab" class="rank-tab" data-jogo="' + j.id + '" aria-selected="' + (j.id === escolhido) + '">' + gameziEsc(j.nome) + "</button>";
+        return '<button type="button" role="tab" class="rank-tab" data-jogo="' + j.id + '" aria-selected="' + (j.id === escolhido) + '">' + gameziEsc(j.nomes ? tr(j.nomes) : j.nome) + "</button>";
       }).join("");
       document.querySelectorAll("[data-jogo]").forEach(function (b) {
         b.onclick = function () {
@@ -113,8 +115,8 @@
       var j = JOGOS.filter(function (x) { return x.id === escolhido; })[0];
       var n = diaDe(j);
       var box = document.getElementById("rank");
-      box.innerHTML = '<div class="rank-head"><div><b>' + gameziEsc(j.nome) + "</b><small>" + gameziEsc(tr(j.dia).replace("{n}", n)) + " · " + gameziEsc(tr(j.pts)) + "</small></div>" +
-        '<a class="btn" href="' + j.id + '/">' + gameziEsc(tr(T.play)) + '</a></div><div class="leaderboard" id="lb"></div>';
+      box.innerHTML = '<div class="rank-head"><div><b>' + gameziEsc(j.nomes ? tr(j.nomes) : j.nome) + "</b><small>" + gameziEsc(tr(j.dia).replace("{n}", n)) + " · " + gameziEsc(tr(j.pts)) + "</small></div>" +
+        '<a class="btn" href="' + (j.pasta || j.id) + '/">' + gameziEsc(tr(T.play)) + '</a></div><div class="leaderboard" id="lb"></div>';
       var lb = document.getElementById("lb");
       if (!gameziRankingLigado() || n < 1) {
         lb.innerHTML = '<p class="muted">' + gameziEsc(tr(T.off)) + "</p>";

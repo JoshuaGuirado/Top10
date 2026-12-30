@@ -9,11 +9,23 @@ function diarioDados() {
   return store("diario") || {};
 }
 
+// No Gamezi do dia (../gamezi-circuito.js) é uma carta só e o resultado não fica no Patozi.
+let regCircuito = null;
+
+function comecarCircuito(dia) {
+  regCircuito = { chutes: [], pontos: [] };
+  diarioEstado = { dia, ids: [pzCircuito(dia)], mostrando: false };
+  show("daily");
+  renderDiario();
+}
+
 function diarioDoDia(dia) {
+  if (regCircuito) return regCircuito;
   return diarioDados()[dia] || { chutes: [], pontos: [] };
 }
 
 function diarioSalvar(dia, reg) {
+  if (regCircuito) return;
   const todos = diarioDados();
   todos[dia] = reg;
   store("diario", todos);
@@ -159,6 +171,7 @@ function renderDiario() {
         gameziAvisarAtraso(diarioCompletos(), dia, diarioHoje(), lang);
       }
       renderDiario();
+      if (regCircuito) gameziCircuitoFim(r.pontos[0], r.ms);
     };
     if (matchMedia("(hover: hover)").matches) $("daily-guess").focus({ preventScroll: true });
   }

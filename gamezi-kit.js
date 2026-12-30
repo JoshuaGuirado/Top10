@@ -3,7 +3,7 @@
 // As regras das rodadas ficam em ../gamezi-rodadas.js e no jogo.js de cada jogo; o app.js do jogo chama
 // gzIniciar(GZ) com o que é só dele:
 //   id, prefixo (chaves do aparelho, "ej" → ej:stats), nome, inicio (Date.UTC do dia 1), textos (os do jogo),
-//   diario(dia) e online(tema) → 10 rodadas; segundos(rodada);
+//   diario(dia) e online(tema) → 10 rodadas; circuito(dia) → a rodada do Gamezi do dia; segundos(rodada);
 //   livre(tema, rnd, dif) → gerador de rodadas sem fim: dif é "facil", "medio" (o de sempre) ou "dificil"; tudo que for
 //   sorteado tem de usar o rnd, porque o link de "desafiar um amigo" repete as perguntas pela semente;
 //   avanca (opcional): true → acertou, a próxima rodada vem sozinha (sozinho; no online quem segue é o anfitrião);
@@ -591,6 +591,13 @@ function mandarDesafio(pontos, btn) {
   copiar(t("duelo.texto", { p: fmt(pontos), nome: GZ.nome, modo: nomeModo(temaDaPartida, difDaPartida), url: location.origin + location.pathname + "?desafio=" + encodeURIComponent(cod) }), btn);
 }
 
+// Uma rodada só, dentro do Gamezi do dia (../gamezi-circuito.js).
+function comecarCircuito(dia) {
+  modo = "circuito";
+  diaAtual = dia;
+  comecar(gzNovaPartida({ rodadas: [GZ.circuito(dia)] }));
+}
+
 function comecar(estado) {
   clearTimeout(avancaTimer);
   partida = estado;
@@ -690,6 +697,7 @@ function responderAgora(v) {
   tempoMs += ms;
   gzResponder(partida, v, ms, GZ.avaliar);
   renderJogo();
+  if (modo === "circuito") return gameziCircuitoFim(partida.pontos, ms);
   $("game-next").focus({ preventScroll: true });
   if (GZ.avanca && partida.respostas[partida.n].certo) avancarSozinho();
 }
@@ -910,6 +918,10 @@ function gzIniciar(config) {
   applyI18n();
   renderTema();
   kitLigar();
+  if (GAMEZI_CIRCUITO) {
+    requestAnimationFrame(relogio);
+    return gameziCircuitoLigar(comecarCircuito);
+  }
   irInicio();
   requestAnimationFrame(relogio);
   setInterval(() => {

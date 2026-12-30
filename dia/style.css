@@ -1,0 +1,55 @@
+/* Gamezi do dia: o que não vem de ../gamezi-kit.css. */
+.gd-nome { margin: 0; font-size: 2.6rem; }
+
+.daily .btn.ghost { background: var(--bg); }
+
+/* início: os 12 jogos na ordem das rodadas (com os pontos de quem já jogou) */
+.gd-jogos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.gd-jogo { display: grid; justify-items: center; gap: 4px; min-width: 0; font-weight: 700; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gd-icone { display: grid; place-items: center; box-sizing: border-box; border-radius: 26%; background: color-mix(in srgb, var(--cor) var(--cor-forca), var(--bg)); }
+.gd-icone img { width: 66%; height: 66%; object-fit: contain; }
+.gd-jogo .gd-icone { width: 100%; max-width: 52px; aspect-ratio: 1; }
+.gd-jogo.feito { color: var(--fg); }
+.gd-jogo.vez .gd-icone { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+
+/* a rodada: a tela inteira é do jogo; em cima, o nome e os pontos; embaixo, o botão do próximo */
+body[data-screen="game"] { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+body[data-screen="game"] .topbar { width: 100%; padding-top: 8px; padding-bottom: 6px; }
+body[data-screen="game"] .topbar-left { flex: 1; min-width: 0; }
+body .gamezi-back#voltar { display: inline-grid; }
+body[data-screen="game"] :is(.logo-btn, #help-btn, .fora-da-rodada) { display: none; }
+body[data-screen="game"] main { flex: 1; min-height: 0; width: 100%; max-width: none; padding: 0; display: flex; }
+.topbar-left { display: flex; align-items: center; gap: 10px; }
+.gd-hud { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gd-hud > div { min-width: 0; display: grid; line-height: 1.15; }
+.gd-hud b { font-stretch: 75%; font-weight: 800; font-size: 1.3rem; }
+.gd-hud small { font-size: .8rem; color: var(--muted); font-weight: 600; }
+.gd-pontos { flex: none; white-space: nowrap; font-stretch: 75%; font-weight: 800; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.gd-tela { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.gd-pontinhos { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; width: 100%; max-width: 800px; margin: 0 auto; padding: 0 16px 6px; }
+.gd-pontinhos i { height: 6px; border-radius: 3px; background: var(--line); }
+.gd-pontinhos i.bom { background: var(--good); }
+.gd-pontinhos i.meio { background: var(--duck); }
+.gd-pontinhos i.zero { background: var(--muted); }
+.gd-pontinhos i.vez { background: var(--fg); }
+.gd-palco { position: relative; flex: 1; min-height: 0; }
+/* o próximo jogo carrega no tamanho certo, mas invisível (display: none faria os jogos medirem zero) */
+.gd-palco iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; color-scheme: normal; }
+.gd-palco iframe.na-vez { visibility: visible; }
+.gd-espera { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; color: var(--muted); font-weight: 600; }
+.gd-espera p { margin: 0; max-width: 32ch; }
+.gd-barra { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1.5px solid var(--line); background: var(--bg); }
+.gd-ganhou { font-stretch: 75%; font-weight: 800; font-size: 1.5rem; line-height: 1; white-space: nowrap; }
+.gd-barra .btn { display: grid; gap: 1px; padding: 9px 26px; line-height: 1.2; }
+.gd-barra .btn small { font-size: .8rem; font-weight: 600; }
+@media (max-width: 420px) { .gd-barra { gap: 10px; justify-content: space-between; } .gd-barra .btn { padding: 9px 18px; } .gd-ganhou { font-size: 1.3rem; white-space: normal; max-width: 5.2em; } }
+
+/* resultado: as rodadas, com a barra dos pontos */
+.gd-lista { display: grid; gap: 4px; max-width: 520px; margin: 0 auto; }
+#screen-results h3 { max-width: 520px; margin-left: auto; margin-right: auto; }
+.gd-linha { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 12px; padding: 6px 12px 6px 6px; border-radius: var(--r-sm); text-decoration: none; }
+.gd-linha:nth-child(odd) { background: var(--surface); }
+.gd-linha .gd-icone { width: 32px; height: 32px; }
+.gd-linha b { font-stretch: 75%; font-weight: 800; font-size: 1.15rem; }
+.gd-linha em { font-style: normal; font-stretch: 75%; font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.gd-linha em.zero { color: var(--muted); }

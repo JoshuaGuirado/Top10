@@ -250,6 +250,11 @@ renderHelpBtn();
 ensurePlayers();
 renderDailyCard();
 renderProfileButton();
-if (!importFromHash()) show("home");
-maybeOpenHelp();
-initOnline();
+if (GAMEZI_CIRCUITO) {
+  // Gamezi do dia (../gamezi-circuito.js): uma lista de 10 com um minuto no total.
+  gameziCircuitoLigar((dia) => startGame(circuitoList(dia), { circuito: true }));
+} else {
+  if (!importFromHash()) show("home");
+  maybeOpenHelp();
+  initOnline();
+}

@@ -223,3 +223,9 @@ function ctAvaliar(r, v, ms) {
 function ctValida(r, v) {
   return Number.isInteger(v) && v >= 0 && v < 1e7;
 }
+
+// Gamezi do dia: uma conta de dificuldade média (níveis 4 a 7).
+function ctCircuito(dia) {
+  const rnd = gzRng(dia * 7919 + 2013);
+  return ctConta(gzInteiro(4, 7, rnd), rnd);
+}

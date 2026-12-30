@@ -450,3 +450,26 @@ function mmDiarioRodadas(dia) {
   for (let k = 0; k < MM_DIARIO_QTD; k++) out.push(proxima());
   return out;
 }
+
+// Gamezi do dia: uma comparação comum, sem os itens do desafio do dia do Maiorzi nem os dos 14 dias anteriores do circuito.
+// É uma pergunta só, então é apertada (nada de Tietê contra Amazonas): o maior tem no máximo uma vez e meia o menor.
+const MM_CIRCUITO_DESDE = 83; // o dia do Maiorzi em 30/12/2026, o dia 1 do Gamezi do dia
+const mmCircuitos = []; // as rodadas já calculadas, a partir do MM_CIRCUITO_DESDE
+
+function mmCircuito(dia) {
+  const n = Math.max(0, dia - MM_CIRCUITO_DESDE);
+  while (mmCircuitos.length <= n) {
+    const d = MM_CIRCUITO_DESDE + mmCircuitos.length;
+    const pool = MM_DIARIO_POOLS.filter((p) => p.desde <= d).pop();
+    const fora = new Set([...mmDiarioRodadas(d), ...mmCircuitos.slice(-14)].flatMap((r) => [r.a, r.b]));
+    const proxima = mmGerador(MM_ITENS.slice(0, pool.itens).map((i) => i.id).filter((id) => !fora.has(id)), mmRng(d * 7919 + 2041));
+    let r = proxima();
+    for (let i = 0; i < 80; i++) {
+      const [menor, maior] = [mmItem(r.a).valor, mmItem(r.b).valor].sort((x, y) => x - y);
+      if (menor > 0 && maior <= menor * 1.5) break;
+      r = proxima();
+    }
+    mmCircuitos.push(r);
+  }
+  return mmCircuitos[n];
+}

@@ -6,7 +6,7 @@
 // Precisa de gamezi-conta.js, gamezi-ranking.js (gameziCliente) e topzi/js/config.js. Num jogo começa sozinho (o jogo é o
 // data-cor do <html>); o store() do jogo chama gameziProgressoMudou. O portal e a conta.html chamam gameziTrazerProgresso.
 
-var GAMEZI_PROGRESSO = { datazi: "dz", maisoumenozi: "mm", cravazi: "cz", tamanhozi: "tm", emojizi: "ej", contazi: "ct", memorizi: "mz", fotozi: "fz", censurazi: "cs", corzi: "cr" };
+var GAMEZI_PROGRESSO = { datazi: "dz", maisoumenozi: "mm", cravazi: "cz", tamanhozi: "tm", emojizi: "ej", contazi: "ct", memorizi: "mz", fotozi: "fz", censurazi: "cs", corzi: "cr", gamezi: "gd" };
 var gameziProgressoTimer = null;
 
 function gameziGravar(chave, valor) {
@@ -143,6 +143,7 @@ function gameziTrazerTudo(sb) {
 // ───────────── dentro de um jogo ─────────────
 
 function gameziProgressoJogo() {
+  if (typeof GAMEZI_CIRCUITO !== "undefined" && GAMEZI_CIRCUITO) return null; // rodada do Gamezi do dia: nada do jogo muda
   var j = typeof document !== "undefined" && document.documentElement.dataset.cor;
   return GAMEZI_PROGRESSO[j] ? j : null;
 }

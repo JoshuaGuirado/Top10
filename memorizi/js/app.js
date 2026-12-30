@@ -122,6 +122,7 @@ gzIniciar({
   nome: "Memorizi",
   inicio: MZ_INICIO,
   diario: mzDiario,
+  circuito: mzCircuito,
   livre: mzLivre,
   avanca: true,
   online: (tema) => mzOnline(tema),

@@ -36,6 +36,7 @@ gzIniciar({
   nome: "Emojizi",
   inicio: EJ_INICIO,
   diario: ejDiario,
+  circuito: ejCircuito,
   livre: ejLivre,
   avanca: true,
   online: (tema) => ejOnline(tema),

@@ -13,6 +13,7 @@
 [data-cor="fotozi"] { --cor: #5FC9B0; }
 [data-cor="censurazi"] { --cor: #DBA6E8; }
 [data-cor="corzi"] { --cor: #9DA9FF; }
+[data-cor="gamezi"] { --cor: #FF7A6B; } /* o Gamezi do dia (dia/) */
 :root { --cor-forca: 62%; }
 :root[data-theme="dark"] { --cor-forca: 34%; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cor-forca: 34%; } }
@@ -89,3 +90,10 @@ body.gz-na-sala:is([data-screen="lobby"], [data-screen="game"], [data-screen="re
 @keyframes gz-reacao { 0% { opacity: 0; transform: translateY(20px) scale(.6); } 12% { opacity: 1; transform: translateY(0) scale(1.1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34vh) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .gz-reacao { animation: gz-reacao-parada 2.5s both; } }
 @keyframes gz-reacao-parada { 0%, 100% { opacity: 0; } 10%, 85% { opacity: 1; } }
+
+/* ── Rodada do Gamezi do dia (gamezi-circuito.js): o jogo aparece num quadro da página dia/, que já tem o topo, o
+   placar e o botão do próximo. Aqui fica só a pergunta, a resposta e o que o jogo mostra depois. ── */
+.gz-circuito body { min-height: 0; }
+.gz-circuito main { padding-top: 6px; padding-bottom: 24px; }
+.gz-circuito :is(.topbar, #screen-home, .site-foot, .hud, .game-head:not(:has(#game-cat)), .solo-hud, .daily-head, .dots, .daily-dots, #game-next, #game-quit, #solo-next, #solo-end-sub, #daily-next, #game-lives, #leaderboard, #ideas, #end-btn, #pass-btn, #scoreboard, #versus, .turn-avatar, .turn-info) { display: none !important; }
+.gz-circuito #daily-form { margin-top: 12px; }

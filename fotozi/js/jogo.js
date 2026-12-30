@@ -111,11 +111,14 @@ function fzSortear(n, rnd, fotos = FZ_FOTOS) {
   return gzEmbaralhar(fotos, rnd).slice(0, n).map((f) => fzRodada(f, rnd, fotos));
 }
 
+function fzDoPool(p) {
+  return FZ_FOTOS.slice(0, p.fotos).filter((f) => !p.conferidas || !FZ_FORA.has(f.id));
+}
+
 function fzDiario(dia) {
   const pool = FZ_DIARIO_POOLS.filter((p) => p.desde <= Math.max(dia, 1)).pop();
-  const doPool = (p) => FZ_FOTOS.slice(0, p.fotos).filter((f) => !p.conferidas || !FZ_FORA.has(f.id));
-  const fotos = doPool(pool), rnd = gzRng(dia * 7919 + 71);
-  const ids = gameziSemRepetir({ dia, qtd: GZ_DIARIO_QTD, semente: 1071, pools: FZ_DIARIO_POOLS, ids: (p) => doPool(p).map((f) => f.id), antes: (d) => fzDiario(d).map((r) => r.ids[0]) });
+  const fotos = fzDoPool(pool), rnd = gzRng(dia * 7919 + 71);
+  const ids = gameziSemRepetir({ dia, qtd: GZ_DIARIO_QTD, semente: 1071, pools: FZ_DIARIO_POOLS, ids: (p) => fzDoPool(p).map((f) => f.id), antes: (d) => fzDiario(d).map((r) => r.ids[0]) });
   return ids ? ids.map((id) => fzRodada(fzFoto(id), rnd, fotos)) : fzSortear(GZ_DIARIO_QTD, rnd, fotos);
 }
 
@@ -144,4 +147,14 @@ function fzValida(r, v) {
 function fzAvaliar(r, v) {
   const certo = fzValida(r, v) && fzAcertou(fzFoto(v.id), v.g);
   return { certo, pontos: certo ? FZ_PONTOS[v.n] : 0 };
+}
+
+// Gamezi do dia (../gamezi-sorteio.js): a foto da rodada de um dia.
+function fzCircuito(dia) {
+  const pool = FZ_DIARIO_POOLS.filter((p) => p.desde <= Math.max(dia, 1)).pop();
+  const id = gameziUmPorDia({
+    dia, inicio: FZ_INICIO, semente: 2077, pools: FZ_DIARIO_POOLS, ids: (p) => fzDoPool(p).map((f) => f.id),
+    doDia: (d) => fzDiario(d).map((r) => r.ids[0]),
+  });
+  return fzRodada(fzFoto(id), gzRng(dia * 7919 + 2077), fzDoPool(pool));
 }

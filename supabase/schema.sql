@@ -2013,6 +2013,18 @@ create table if not exists public.corzi_diario (
 );
 comment on table public.corzi_diario is 'Corzi: resultado de cada um no Corzi do dia (ranking)';
 
+-- Gamezi do dia (o dia 1 é 30/12/2026): um circuito com uma rodada de cada um dos 12 jogos, de 0 a 100 pontos cada.
+create table if not exists public.gamezi_diario (
+  dia integer not null check (dia >= 1),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  nick text not null default '' check (char_length(nick) <= 16),
+  pontos smallint not null check (pontos between 0 and 1200),
+  tempo_ms integer check (tempo_ms between 0 and 86400000),
+  created_at timestamptz not null default now(),
+  primary key (dia, user_id)
+);
+comment on table public.gamezi_diario is 'Gamezi do dia: nota de cada um no circuito com uma rodada de cada jogo (ranking)';
+
 comment on table public.tamanhozi_diario is 'Tamanhozi: resultado de cada um no Tamanhozi do dia (ranking)';
 comment on table public.datazi_diario is 'Datazi: resultado de cada um no Datazi do dia (ranking)';
 comment on table public.cravazi_diario is 'Cravazi: resultado de cada um no Cravazi do dia (ranking)';
@@ -2022,10 +2034,10 @@ do $$
 declare
   tabela text;
 begin
-  foreach tabela in array array['topzi_diario', 'patozi_diario', 'datazi_diario', 'maisoumenozi_diario', 'cravazi_diario', 'tamanhozi_diario', 'emojizi_diario', 'contazi_diario', 'memorizi_diario', 'fotozi_diario', 'censurazi_diario', 'corzi_diario'] loop
+  foreach tabela in array array['topzi_diario', 'patozi_diario', 'datazi_diario', 'maisoumenozi_diario', 'cravazi_diario', 'tamanhozi_diario', 'emojizi_diario', 'contazi_diario', 'memorizi_diario', 'fotozi_diario', 'censurazi_diario', 'corzi_diario', 'gamezi_diario'] loop
     execute format('create index if not exists %I on public.%I (dia, pontos desc, tempo_ms)', tabela || '_tempo_idx', tabela);
   end loop;
-  foreach tabela in array array['datazi_diario', 'maisoumenozi_diario', 'cravazi_diario', 'tamanhozi_diario', 'emojizi_diario', 'contazi_diario', 'memorizi_diario', 'fotozi_diario', 'censurazi_diario', 'corzi_diario'] loop
+  foreach tabela in array array['datazi_diario', 'maisoumenozi_diario', 'cravazi_diario', 'tamanhozi_diario', 'emojizi_diario', 'contazi_diario', 'memorizi_diario', 'fotozi_diario', 'censurazi_diario', 'corzi_diario', 'gamezi_diario'] loop
     execute format('drop trigger if exists %I on public.%I', tabela || '_nick_limpo', tabela);
     execute format('create trigger %I before insert or update of nick on public.%I for each row execute function public.gamezi_limpar_nick()', tabela || '_nick_limpo', tabela);
     execute format('alter table public.%I enable row level security', tabela); -- sem regras: só as funções leem e gravam
@@ -2301,13 +2313,30 @@ end $$;
 
 grant execute on function public.corzi_registrar_diario(integer, text, integer, integer) to authenticated;
 
+-- Gamezi do dia (o dia 1 é 30/12/2026): p_acertos é a nota do circuito (de 0 a 1200).
+create or replace function public.gamezi_registrar_diario(p_dia integer, p_nick text, p_acertos integer, p_tempo integer default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  hoje integer := ((now() at time zone 'utc')::date - date '2026-12-30') + 1;
+begin
+  if auth.uid() is null then raise exception 'Entre para registrar o resultado.'; end if;
+  if p_dia is null or p_dia not between hoje - 1 and hoje + 1 then raise exception 'Esse dia já passou.'; end if;
+  if p_acertos is null or p_acertos not between 0 and 1200 then raise exception 'Resultado inválido.'; end if;
+  perform public.gamezi_conferir_tempo(ceil(p_acertos / 100.0)::integer, p_tempo);
+  insert into public.gamezi_diario (dia, user_id, nick, pontos, tempo_ms)
+  values (p_dia, auth.uid(), left(coalesce(p_nick, ''), 16), p_acertos, case when p_tempo between 0 and 86400000 then p_tempo end)
+  on conflict (dia, user_id) do nothing;
+end $$;
+
+grant execute on function public.gamezi_registrar_diario(integer, text, integer, integer) to authenticated;
+
 -- Ranking do dia de um jogo: os primeiros (p_limite) e, se a pessoa conectada ficou fora deles, a linha dela no fim.
 -- posicao: empate em pontos e tempo divide o lugar. total: quantos jogaram no dia. eu: é a pessoa conectada.
 create or replace function public.gamezi_ranking_dia(p_jogo text, p_dia integer, p_limite integer default 10)
 returns table (posicao bigint, nick text, pontos integer, tempo_ms integer, eu boolean, total bigint)
 language plpgsql stable security definer set search_path = public as $$
 begin
-  if p_jogo is null or p_jogo not in ('topzi', 'topzi30', 'topzi50', 'patozi', 'datazi', 'maisoumenozi', 'cravazi', 'tamanhozi', 'emojizi', 'contazi', 'memorizi', 'fotozi', 'censurazi', 'corzi') then raise exception 'Jogo desconhecido.'; end if;
+  if p_jogo is null or p_jogo not in ('topzi', 'topzi30', 'topzi50', 'patozi', 'datazi', 'maisoumenozi', 'cravazi', 'tamanhozi', 'emojizi', 'contazi', 'memorizi', 'fotozi', 'censurazi', 'corzi', 'gamezi') then raise exception 'Jogo desconhecido.'; end if;
   return query execute format($q$
     with r as (
       select d.nick, d.pontos::integer as pontos, d.tempo_ms, d.user_id,
@@ -2421,6 +2450,8 @@ begin
     partes := partes || format('select %L::text, (p.created_at at time zone %L)::date, 0, count(*)::int from public.%I p group by 2',
       j, 'America/Sao_Paulo', j || '_partidas');
   end loop;
+  -- o Gamezi do dia (uma rodada de cada jogo) não tem partida online
+  partes := partes || 'select ''gamezi''::text, date ''2026-12-30'' + (d.dia - 1), count(*)::int, 0 from public.gamezi_diario d group by d.dia'::text;
   execute 'create view public.gamezi_uso with (security_invoker = true) as select jogo, data, sum(desafio_do_dia)::int as desafio_do_dia, ' ||
     'sum(partidas_online)::int as partidas_online from (' || array_to_string(partes, ' union all ') || ') x group by jogo, data';
 end $$;
@@ -2589,7 +2620,7 @@ declare
   agora timestamptz;
 begin
   if auth.uid() is null then raise exception 'Entre para salvar o progresso.'; end if;
-  if p_jogo is null or p_jogo not in ('datazi', 'maisoumenozi', 'cravazi', 'tamanhozi', 'emojizi', 'contazi', 'memorizi', 'fotozi', 'censurazi', 'corzi') then
+  if p_jogo is null or p_jogo not in ('datazi', 'maisoumenozi', 'cravazi', 'tamanhozi', 'emojizi', 'contazi', 'memorizi', 'fotozi', 'censurazi', 'corzi', 'gamezi') then
     raise exception 'Jogo desconhecido.';
   end if;
   if jsonb_typeof(coalesce(p_stats, '{}')) <> 'object' or octet_length(coalesce(p_stats, '{}')::text) > 5000

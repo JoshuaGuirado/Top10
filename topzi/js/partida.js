@@ -2,26 +2,30 @@
 
 const TURN_DELAY = 950;
 let game = null;
+const CIRCUIT_SECONDS = 60;
 
 // opts.daily: número do desafio do dia (joga só o jogador 1, contra a lista); opts.dailySize: 10, 30 ou 50.
+// opts.circuito: a rodada do Gamezi do dia, sozinho e com CIRCUIT_SECONDS para a lista toda (não fica no histórico).
 // opts.online: { roster, timer } quando este aparelho é o anfitrião de uma sala online.
 function startGame(list, opts = {}) {
   const daily = opts.daily || null;
   const online = opts.online || null;
-  if (!daily) {
+  const circuito = !!opts.circuito;
+  const solo = !!daily || circuito;
+  if (!solo) {
     lastListIds = [list.id, ...lastListIds.filter((id) => id !== list.id)].slice(0, 40);
     store("recent", lastListIds);
   }
   ensurePlayers();
   const n = list.items.length;
-  const vsList = !!daily || !!mode().team;
-  const teams = !daily && !!mode().teams;
-  const roster = daily ? [players[0]] : online ? online.roster : players.slice(0, playerCount);
+  const vsList = solo || !!mode().team;
+  const teams = !solo && !!mode().teams;
+  const roster = solo ? [players[0]] : online ? online.roster : players.slice(0, playerCount);
   // Morte súbita: uma vida para cada um, com ou sem a opção de vidas ligada.
-  const sudden = !daily && !!mode().sudden;
+  const sudden = !solo && !!mode().sudden;
   // Desafio do dia (Top 10, 30 e 50, todos os dias): sem vidas, o dono pediu. Acaba ao achar tudo, passar ou encerrar.
   const lives = daily ? TEAM_LIVES[n] || 3 : sudden ? 1 : TEAM_LIVES[n] || Math.max(3, Math.round(n / 5));
-  const withLives = daily ? false : sudden ? true : online ? !!online.lives : livesOn();
+  const withLives = solo ? false : sudden ? true : online ? !!online.lives : livesOn();
   // Fora do modo equipe, cada jogador tem as próprias vidas.
   const ownLives = withLives && !vsList;
   const gamePlayers = roster.map((p, i) => ({
@@ -50,11 +54,12 @@ function startGame(list, opts = {}) {
     daily,
     dailySize: daily ? opts.dailySize || 10 : null,
     dailyCounts: !!opts.counts,
+    circuito,
     livesOn: withLives,
     ownLives,
     lives: vsList && withLives ? lives : null,
     maxLives: lives,
-    timeLimit: daily ? 0 : online ? online.timer : turnTime,
+    timeLimit: circuito ? CIRCUIT_SECONDS : daily ? 0 : online ? online.timer : turnTime,
     timeLeft: 0,
     turnSeq: 0,
     endTimer: null,
@@ -68,7 +73,7 @@ function startGame(list, opts = {}) {
   if (online) game.me = gamePlayers.findIndex((p) => p.uid === myId());
   // Quem começa: escolhido na tela de jogadores ou sorteado (no Times, o time dele começa e ele abre a vez). Online é
   // sempre sorteado a cada partida, e não mais o anfitrião (o dono pediu; o anfitrião sorteia e manda para todos).
-  const first = daily || gamePlayers.length < 2 ? 0 : online ? Math.floor(Math.random() * gamePlayers.length) : pickStarter(gamePlayers.length);
+  const first = solo || gamePlayers.length < 2 ? 0 : online ? Math.floor(Math.random() * gamePlayers.length) : pickStarter(gamePlayers.length);
   if (teams) {
     const team = gamePlayers[first].team;
     game.nextOf[team] = Math.max(0, game.members[team].indexOf(first));
@@ -77,7 +82,7 @@ function startGame(list, opts = {}) {
 
   resetIdeas();
   setupGameScreen();
-  const drawn = !daily && gamePlayers.length > 1 && (online || starterChoice() === "random");
+  const drawn = !solo && gamePlayers.length > 1 && (online || starterChoice() === "random");
   setFeedback(drawn ? [["start.drawn", { name: gamePlayers[game.turn].name }]] : "", "info");
   show("game");
   renderGame();
@@ -88,7 +93,7 @@ function startGame(list, opts = {}) {
 function setupGameScreen() {
   const list = game.list;
   const cat = categoryOf(list);
-  const tag = (game.daily ? ` · ${dailyTag(game.daily, game.dailySize)}` : game.vsList ? ` · ${t("mode.equipe.name")}` : game.teams ? ` · ${t("mode.times.name")}` : "") + (game.online ? " · Online" : "");
+  const tag = (game.daily ? ` · ${dailyTag(game.daily, game.dailySize)}` : game.circuito ? "" : game.vsList ? ` · ${t("mode.equipe.name")}` : game.teams ? ` · ${t("mode.times.name")}` : "") + (game.online ? " · Online" : "");
   $("game-cat").innerHTML = `${icon(cat.id)}${escapeHtml(catLabel(cat))} · ${t("game.items", { n: list.items.length })}${tag}`;
   $("game-title").textContent = listTitle(list);
   $("source").textContent = t("game.source", { src: listSource(list) });
@@ -428,6 +433,7 @@ function endGame(reason) {
   stopTurnTimer();
   setFeedback(reason, "info");
   renderGame();
+  if (game.circuito) return gameziCircuitoFim((100 * game.players[0].score) / teamTally().total, game.endedAt - game.startedAt);
   game.endTimer = setTimeout(showResults, 1300);
 }
 
@@ -441,7 +447,7 @@ function startTurnTimer() {
     $("turn-timer").hidden = true;
     return;
   }
-  game.timeLeft = game.timeLimit * 1000;
+  if (!game.circuito || !game.timeLeft) game.timeLeft = game.timeLimit * 1000; // no circuito o tempo é um só
   resumeTurnTimer();
 }
 
@@ -482,6 +488,7 @@ function renderTimer() {
 function timeUp() {
   if (!game || game.over || game.busy) return;
   game.hintMode = false;
+  if (game.circuito) return endGame([["fb.timeOver"]]);
   const p = game.players[game.turn];
   p.timeouts += 1;
   registerMiss([["fb.timeUp", { nome: p.name }]], null);

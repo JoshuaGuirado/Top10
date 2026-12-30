@@ -389,6 +389,7 @@ gzIniciar({
   nome: "Fotozi",
   inicio: FZ_INICIO,
   diario: fzDiario,
+  circuito: fzCircuito,
   livre: fzLivre,
   online: (tema, qtd) => fzOnline(tema, qtd),
   quantias: FZ_QUANTIAS,

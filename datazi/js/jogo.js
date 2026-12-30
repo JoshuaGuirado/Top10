@@ -290,3 +290,11 @@ function dzDiarioEventos(dia) {
 function dzLivreEventos(rnd = Math.random) {
   return dzSortear(DZ_EVENTOS.map((e) => e.id), DZ_EVENTOS.length, rnd);
 }
+
+// Gamezi do dia (../gamezi-sorteio.js): o acontecimento da rodada de "Em que ano?" de um dia.
+function dzCircuito(dia) {
+  return gameziUmPorDia({
+    dia, inicio: DZ_DIARIO_INICIO, semente: 2029, pools: DZ_DIARIO_POOLS, doDia: dzDiarioEventos,
+    ids: (p) => DZ_EVENTOS.slice(0, p.eventos).map((e) => e.id),
+  });
+}

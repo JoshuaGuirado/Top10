@@ -96,6 +96,14 @@ function medir(W) {
     await tentar("conta", () => page.goto(base + "/conta.html?volta=topzi"));
     await tentar("conta-criar", async () => { const b = page.locator("[data-modo=criar], #to-signup, [data-tab=criar]").first(); if (await b.count()) await b.click(); });
 
+    // ── Gamezi do dia (as rodadas estão em tests/dia.e2e.js) ──
+    await tentar("dia-inicio", () => page.goto(base + "/dia/index.html"));
+    await tentar("dia-ajuda", () => page.click("#help-btn"));
+    await fechar();
+    await tentar("dia-config", () => page.click("#settings-btn"));
+    await fechar();
+    await tentar("dia-resultado", () => page.evaluate(() => mostrarResultado(1, { acertos: 1140, pontos: [100, 98, 70, 94, 100, 97, 100, 98, 100, 100, 83, 100], ms: 185000 })));
+
     // ── Topzi ──
     await tentar("topzi-inicio", () => page.goto(base + "/topzi/index.html"));
     await tentar("topzi-config", () => page.click("#settings-btn"));

@@ -228,3 +228,9 @@ function tzDiarioRodadas(dia) {
 function tzLivreRodadas(categoria = "misto", rnd = Math.random) {
   return tzSortear(TZ_ITENS.map((it) => it.id), TZ_RODADAS, categoria, rnd);
 }
+
+// Gamezi do dia: um par só, sem os itens do Tamanhozi do dia.
+function tzCircuito(dia) {
+  const doDia = new Set(tzDiarioRodadas(dia).flatMap((r) => [r.ref, r.alvo]));
+  return tzSortear(tzDiarioIds(dia).filter((id) => !doDia.has(id)), 1, "misto", tzRng(dia * 7919 + 2043))[0];
+}

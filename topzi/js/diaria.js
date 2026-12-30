@@ -46,6 +46,16 @@ function dailyList(num, size = 10) {
   return pool[idx];
 }
 
+// Gamezi do dia (../gamezi-sorteio.js): a lista da rodada de um dia, que não é a do dia de hoje nem a dos 30 seguintes.
+function circuitoList(num) {
+  const ids = (p) => LISTS.filter((l) => l.items.length === 10).slice(0, p.size).map((l) => l.id);
+  const id = gameziUmPorDia({
+    dia: num, inicio: DAILY_START, semente: 2011, ids, pools: DAILY_POOLS.map((p) => ({ desde: p.from, size: p.size })),
+    doDia: (d) => Array.from({ length: 31 }, (_, i) => dailyList(d + i).id),
+  });
+  return LISTS.find((l) => l.id === id);
+}
+
 function dailyKey(size = 10) {
   return size === 10 ? "diaria" : "diaria" + size;
 }

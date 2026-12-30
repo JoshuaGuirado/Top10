@@ -134,6 +134,16 @@ function comecarLivre() {
   comecarTempo();
 }
 
+// Uma rodada de "Em que ano?" dentro do Gamezi do dia (../gamezi-circuito.js): vale 10 vezes os pontos do jogo.
+function comecarCircuito(dia) {
+  modo = "circuito";
+  partida = dzNovaRodadas("ano", [dzCircuito(dia)]);
+  partidaNum += 1;
+  show("game");
+  renderJogo();
+  comecarTempo();
+}
+
 // O tempo conta só enquanto a pessoa pensa onde pôr o acontecimento (não enquanto vê se acertou).
 function comecarTempo() {
   tempoMs = 0;
@@ -299,7 +309,7 @@ function renderAno(revelada, novaRodada) {
     if (podeChutar && matchMedia("(hover: hover)").matches) $("year-input").focus({ preventScroll: true });
   }
   $("game-hint").textContent = revelada
-    ? (meu.v === undefined ? t("game.yearMissed", { ano: e.ano }) : t("game.yearRes", { ano: e.ano, v: meu.v, p: meu.pontos }))
+    ? (meu.v === undefined ? t("game.yearMissed", { ano: e.ano }) : t("game.yearRes", { ano: e.ano, v: meu.v, p: meu.pontos * (modo === "circuito" ? 10 : 1) }))
     : podeChutar ? t("game.year") : "";
   $("game-hint").className = "game-hint" + (revelada && meu.v !== undefined ? (meu.pontos >= 5 ? " good" : !meu.pontos ? " bad" : "") : "");
 }
@@ -324,6 +334,7 @@ function responder(v) {
   if (partida.online) return onlineResponder(v);
   dzResponder(partida, v);
   renderJogo();
+  if (modo === "circuito") return gameziCircuitoFim(partida.pontos * 10, performance.now() - pensandoDesde);
   $("game-next").focus({ preventScroll: true });
 }
 
@@ -552,6 +563,7 @@ function iniciar() {
   $("help-btn").innerHTML = '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>';
   renderTema();
   ligar();
+  if (GAMEZI_CIRCUITO) return gameziCircuitoLigar(comecarCircuito);
   irInicio();
   if (location.hash === "#como-jogar") $("help-btn").click();
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {

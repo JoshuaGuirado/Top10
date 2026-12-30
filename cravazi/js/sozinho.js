@@ -4,7 +4,7 @@
 // ranking (../gamezi-ranking.js, tabela cravazi_diario), com o tempo pensando para desempatar.
 
 let solo = null; // estado de jogo.js
-let soloModo = "diario"; // "diario" ou "treino"
+let soloModo = "diario"; // "diario", "treino" ou "circuito" (uma pergunta só, no Gamezi do dia)
 let soloDia = 0;
 let soloPensandoDesde = 0;
 let soloTempoMs = 0;
@@ -158,6 +158,7 @@ function soloChutar(e) {
   animar(r.acabou ? $("solo-end") : $("solo-hint"));
   efeitoDoChute(dica, $("solo-end"), r.acabou);
   if (dica === "cravou" && navigator.vibrate) navigator.vibrate([40, 40, 80]);
+  if (r.acabou && soloModo === "circuito") return gameziCircuitoFim((r.pontos * 100) / s.max, soloTempoMs);
   if (r.acabou) $("solo-next").focus();
   else focarCampo("solo-guess");
 }

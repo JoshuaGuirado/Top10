@@ -138,3 +138,11 @@ function csMesaFimDoTurno(m) {
   m.fim = m.turno >= m.turnos;
   return m.fim;
 }
+
+// Gamezi do dia (../gamezi-sorteio.js): a carta da rodada de um dia.
+function csCircuito(dia) {
+  return csRodada(csCarta(gameziUmPorDia({
+    dia, inicio: CS_INICIO, semente: 2053, pools: CS_DIARIO_POOLS, ids: (p) => CS_CARTAS.slice(0, p.cartas).map((c) => c.id),
+    doDia: (d) => csDiario(d).map((r) => r.id),
+  })));
+}

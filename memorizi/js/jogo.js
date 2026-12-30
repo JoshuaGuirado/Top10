@@ -85,3 +85,9 @@ function mzValida(r, v) {
   const n = mzQtd((r && r.tema) || "cores");
   return Array.isArray(v) && v.length >= 1 && v.length <= r.seq.length && v.every((c) => Number.isInteger(c) && c >= 0 && c < n);
 }
+
+// Gamezi do dia: uma sequência de 5 ou 6 cores.
+function mzCircuito(dia) {
+  const rnd = gzRng(dia * 7919 + 2071);
+  return mzSequencia(gzInteiro(5, 6, rnd), rnd);
+}

@@ -75,6 +75,7 @@ gzIniciar({
   nome: "Contazi",
   inicio: CT_INICIO,
   diario: ctDiario,
+  circuito: ctCircuito,
   livre: ctLivre,
   avanca: true,
   online: (tema) => ctOnline(tema),

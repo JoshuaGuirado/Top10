@@ -48,6 +48,11 @@
 
     <main class="portal">
       <h1 class="portal-tag" data-t="tag">Jogos rápidos para jogar sozinho ou com a turma.</h1>
+      <!-- Gamezi do dia (dia/): uma rodada de cada jogo. Faz o papel de chamada; por isso é baixinho, para a grade não descer. -->
+      <a class="dia-card" id="dia-card" data-cor="gamezi" href="dia/">
+        <span class="dia-txt"><b data-t="circuito">Gamezi do dia</b><small id="dia-sub"></small></span>
+        <span class="dia-btn" id="dia-btn"></span>
+      </a>
       <div class="portal-chips">
         <a class="portal-level" id="portal-level" href="conta.html" hidden></a>
         <span class="portal-streak" id="portal-streak" hidden></span>
@@ -242,6 +247,13 @@
       censuraziKind: ["Descubra a palavra secreta", "Find the secret word", "Descubre la palabra secreta"],
       corziKind: ["Toque na cor certa, rápido!", "Tap the right color, fast!", "¡Toca el color correcto, rápido!"],
       memoriziKind: ["Repita a sequência", "Repeat the sequence", "Repite la secuencia"],
+      circuito: ["Gamezi do dia", "Daily Gamezi", "Gamezi del día"],
+      circuitoSub: ["12 jogos, uma rodada de cada, uma nota", "12 games, one round each, one score", "12 juegos, una ronda de cada uno, una nota"],
+      circuitoMeio: ["Você parou na rodada {n} de 12", "You stopped at round {n} of 12", "Te quedaste en la ronda {n} de 12"],
+      circuitoFeito: ["✓ Feito hoje: {n} pontos", "✓ Done today: {n} points", "✓ Hecho hoy: {n} puntos"],
+      jogar: ["Jogar", "Play", "Jugar"],
+      continuar: ["Continuar", "Continue", "Continuar"],
+      ver: ["Ver", "See", "Ver"],
       dia: ["Do dia #{n}", "Daily #{n}", "Del día #{n}"],
       feito: ["✓ Feito hoje", "✓ Done today", "✓ Hecho hoy"],
       seq: ["🔥 {n} dias seguidos", "🔥 {n}-day streak", "🔥 {n} días seguidos"],
@@ -288,6 +300,14 @@
         el.textContent = feito ? t("feito") : t("dia").replace("{n}", n);
         el.closest(".game-row").classList.toggle("feito", feito);
       });
+      // Gamezi do dia: jogar, continuar de onde parou ou ver a nota de hoje.
+      var nd = gameziDiaDe("gamezi"), regDia = gameziDadosLocais().gamezi.diario[nd];
+      var parou = ((gameziLer("gd:andamento") || {})[nd] || {}).pontos;
+      var rodada = !regDia && Array.isArray(parou) && parou.length ? parou.length + 1 : 0;
+      document.getElementById("dia-card").classList.toggle("feito", !!regDia);
+      document.getElementById("dia-sub").textContent = regDia ? t("circuitoFeito").replace("{n}", regDia.acertos.toLocaleString({ pt: "pt-BR", en: "en-US", es: "es-ES" }[lang], { useGrouping: "always" }))
+        : rodada ? t("circuitoMeio").replace("{n}", rodada) : t("circuitoSub");
+      document.getElementById("dia-btn").textContent = t(regDia ? "ver" : rodada ? "continuar" : "jogar");
       // Sequência do Gamezi: dias seguidos com pelo menos um desafio do dia (qualquer jogo).
       var seq = gameziSequenciaAtual();
       var chip = document.getElementById("portal-streak");
@@ -295,7 +315,7 @@
       chip.classList.toggle("risco", !seq.jogouHoje);
       chip.title = t("seqTitulo");
       chip.textContent = (seq.dias === 1 ? t("seq1") : t("seq").replace("{n}", seq.dias)) +
-        (seq.jogouHoje ? t("seqHoje").replace("{a}", seq.hoje).replace("{b}", GAMEZI_JOGOS.length) : t("seqFalta"));
+        (seq.jogouHoje ? (seq.hoje ? t("seqHoje") : "").replace("{a}", seq.hoje).replace("{b}", GAMEZI_JOGOS.length) : t("seqFalta"));
       // Perdeu um dia e a recuperação da semana está livre: abre a Lista do dia do Topzi daquele dia.
       var rec = gameziRecuperavel(), linkRec = document.getElementById("portal-recuperar");
       linkRec.hidden = !rec;
@@ -323,6 +343,7 @@
     document.querySelectorAll(".game-row").forEach(function (a) {
       a.addEventListener("click", function () { gameziEvento("abriu_jogo", { jogo: a.getAttribute("href").replace("/", "") }); });
     });
+    document.getElementById("dia-card").addEventListener("click", function () { gameziEvento("abriu_jogo", { jogo: "gamezi" }); });
     document.getElementById("lang").addEventListener("change", function (e) { lang = e.target.value; save("lang", lang); render(); });
     document.getElementById("theme").addEventListener("click", function () {
       var next = isDark() ? "light" : "dark";

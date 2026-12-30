@@ -195,6 +195,11 @@ function comecarDiario(dia = mmDiaNumero()) {
   comecar("diario", mmNovaPartida({ modo: "diario", rodadas: mmDiarioRodadas(dia) }));
 }
 
+// Uma comparação só, dentro do Gamezi do dia (../gamezi-circuito.js): acertou vale 100.
+function comecarCircuito(dia) {
+  comecar("circuito", mmNovaPartida({ modo: "diario", rodadas: [mmCircuito(dia)] }));
+}
+
 function comecarLivre() {
   comecar("livre", mmNovaPartida({ modo: "livre" }));
 }
@@ -402,6 +407,7 @@ function responder(resposta) {
   }
   efeito(r.certo, r.ganhou);
   renderJogo();
+  if (modo === "circuito") return gameziCircuitoFim(r.certo ? 100 : 0, tempoMs);
   if (modo !== "relogio") $("game-next").focus({ preventScroll: true });
 }
 
@@ -626,6 +632,7 @@ function iniciar() {
   $("help-btn").innerHTML = '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>';
   renderTema();
   ligar();
+  if (GAMEZI_CIRCUITO) return gameziCircuitoLigar(comecarCircuito);
   irInicio();
   if (location.hash === "#como-jogar") $("help-btn").click();
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {

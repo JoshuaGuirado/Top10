@@ -61,3 +61,24 @@ begin
     raise notice 'topzi% ok (ranking)', tam;
   end loop;
 end $$;
+
+-- Gamezi do dia (dia 1 = 30/12/2026): a nota entra uma vez só, vai até 1.200, aparece no ranking, no progresso e no gamezi_uso.
+set role authenticated;
+do $$
+declare dia int := ((now() at time zone 'utc')::date - date '2026-12-30') + 1; r record; recusou boolean := false;
+begin
+  dia := greatest(dia, 1);
+  perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
+  begin perform public.gamezi_registrar_diario(dia, 'Ana', 1201, 90000); exception when others then recusou := true; end;
+  if not recusou then raise exception 'gamezi do dia aceitou mais de 1200'; end if;
+  perform public.gamezi_registrar_diario(dia, 'Ana', 940, 90000);
+  perform public.gamezi_registrar_diario(dia, 'Ana', 1200, 90000);
+  select * into r from public.gamezi_ranking_dia('gamezi', dia);
+  if r.nick <> 'Ana' or r.pontos <> 940 or not r.eu then raise exception 'gamezi do dia: %', r; end if;
+  perform public.gamezi_salvar_progresso('gamezi', 'Ana', '{"partidas": 1, "recorde": 940}', '{"1": {"acertos": 940}}');
+  raise notice 'ok - gamezi do dia: nota até 1.200, uma vez só, no ranking e no progresso';
+end $$;
+reset role;
+do $$ begin
+  if not exists (select 1 from public.gamezi_uso where jogo = 'gamezi' and desafio_do_dia = 1) then raise exception 'gamezi_uso sem o Gamezi do dia'; end if;
+end $$;

@@ -113,13 +113,13 @@ const server = http.createServer((req, res) => {
   step("sem novidade, nada é mandado de novo");
 
   // Os outros jogos também mandam (cada um com o próprio store).
-  for (const [jogo, p] of [["datazi", "dz"], ["maisoumenozi", "mm"], ["cravazi", "cz"], ["tamanhozi", "tm"], ["emojizi", "ej"], ["memorizi", "mz"], ["fotozi", "fz"], ["censurazi", "cs"], ["corzi", "cr"]]) {
-    await A.goto(base + jogo + "/index.html");
+  for (const [jogo, p] of [["datazi", "dz"], ["maisoumenozi", "mm"], ["cravazi", "cz"], ["tamanhozi", "tm"], ["emojizi", "ej"], ["memorizi", "mz"], ["fotozi", "fz"], ["censurazi", "cs"], ["corzi", "cr"], ["gamezi", "gd"]]) {
+    await A.goto(base + (jogo === "gamezi" ? "dia" : jogo) + "/index.html"); // o Gamezi do dia fica na pasta dia/
     await A.evaluate(() => store("stats", { partidas: 3 }));
     await A.waitForFunction((j) => JSON.parse(localStorage.getItem("__fakedb")).gamezi_progresso.some((x) => x.jogo === j && x.stats.partidas === 3), jogo, { timeout: 6000 });
     assert.equal((await guardado(A, p + ":stats")).partidas, 3);
   }
-  step("os outros 9 jogos também salvam na conta");
+  step("os outros 9 jogos e o Gamezi do dia também salvam na conta");
 
   // schema.sql antigo (sem a tabela): sem erro, e o progresso fica neste aparelho.
   const C = await aparelho("banco antigo", () => {

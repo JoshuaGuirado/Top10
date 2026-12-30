@@ -312,14 +312,17 @@ function pzDiaNumero(d = new Date()) {
   return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - PZ_DIARIO_INICIO) / 864e5) + 1;
 }
 
-function pzDiarioCartas(dia) {
-  const pool = PZ_DIARIO_POOLS.filter((p) => p.desde <= Math.max(dia, 1)).pop();
-  const doPool = (p) => PZ_CARTAS.slice(0, p.cartas)
+function pzCartasDoPool(p) {
+  return PZ_CARTAS.slice(0, p.cartas)
     .filter((c) => !c.ano && c.resposta >= 10 && !(p.semAposentadas && PZ_APOSENTADAS.has(c.id)))
     .map((c) => c.id);
-  const ids = gameziSemRepetir({ dia, qtd: PZ_DIARIO_QTD, semente: 1013, pools: PZ_DIARIO_POOLS, ids: doPool, antes: pzDiarioCartas });
+}
+
+function pzDiarioCartas(dia) {
+  const pool = PZ_DIARIO_POOLS.filter((p) => p.desde <= Math.max(dia, 1)).pop();
+  const ids = gameziSemRepetir({ dia, qtd: PZ_DIARIO_QTD, semente: 1013, pools: PZ_DIARIO_POOLS, ids: pzCartasDoPool, antes: pzDiarioCartas });
   if (ids) return ids;
-  const candidatas = doPool(pool);
+  const candidatas = pzCartasDoPool(pool);
   return pzEmbaralhar(candidatas, pzRng(dia * 7919 + 13)).slice(0, PZ_DIARIO_QTD);
 }
 
@@ -327,4 +330,9 @@ function pzDiarioCartas(dia) {
 function pzDiarioPontos(chute, resposta) {
   if (!Number.isFinite(chute) || chute < 0 || chute > resposta) return 0;
   return Math.floor((100 * chute) / resposta);
+}
+
+// Gamezi do dia (../gamezi-sorteio.js): a carta da rodada de um dia (vale os pontos do Pato do dia).
+function pzCircuito(dia) {
+  return gameziUmPorDia({ dia, inicio: PZ_DIARIO_INICIO, semente: 2013, pools: PZ_DIARIO_POOLS, ids: pzCartasDoPool, doDia: pzDiarioCartas });
 }

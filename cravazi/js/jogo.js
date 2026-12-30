@@ -257,3 +257,13 @@ function czDiarioPerguntas(dia) {
   var rnd = czRng(dia * 7919 + 17);
   return czTirarDaFila(czEmbaralhar(CZ_PERGUNTAS.slice(0, pool.perguntas), rnd), CZ_DIARIO_QTD);
 }
+
+// Gamezi do dia (../gamezi-sorteio.js): a pergunta da rodada de um dia.
+function czCircuito(dia) {
+  var id = gameziUmPorDia({
+    dia: dia, inicio: CZ_DIARIO_INICIO, semente: 2017, pools: CZ_DIARIO_POOLS,
+    ids: function (p) { return CZ_PERGUNTAS.slice(0, p.perguntas).map(function (q) { return q.id; }); },
+    doDia: function (d) { return czDiarioPerguntas(d).map(function (q) { return q.id; }); },
+  });
+  return CZ_PERGUNTAS.find(function (q) { return q.id === id; });
+}

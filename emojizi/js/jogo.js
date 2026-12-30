@@ -79,3 +79,13 @@ function ejAvaliar(r, v, ms) {
 function ejValida(r, v) {
   return typeof v === "string" && r.opcoes.includes(v);
 }
+
+// Gamezi do dia (../gamezi-sorteio.js): a rodada de um dia.
+function ejCircuito(dia) {
+  const pool = EJ_DIARIO_POOLS.filter((p) => p.desde <= Math.max(dia, 1)).pop();
+  const id = gameziUmPorDia({
+    dia, inicio: EJ_INICIO, semente: 2037, pools: EJ_DIARIO_POOLS, ids: (p) => EJ_ITENS.slice(0, p.itens).map((i) => i.id),
+    doDia: (d) => ejDiario(d).map((r) => r.id),
+  });
+  return ejRodada(ejItem(id), gzRng(dia * 7919 + 2037), EJ_ITENS.slice(0, pool.itens));
+}

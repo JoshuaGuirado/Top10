@@ -11,6 +11,7 @@
 // nunca repete igual; nenhuma melodia ou sequência de acordes de música existente — copiar isso não pode.
 
 (function () {
+  if (typeof GAMEZI_CIRCUITO !== "undefined" && GAMEZI_CIRCUITO) return; // no Gamezi do dia, quem toca é a página de fora
   // Onde este arquivo está (para carregar gamezi-classicas.js do mesmo lugar, de qualquer pasta de jogo).
   var BASE = (document.currentScript && document.currentScript.src || "").replace(/[^/]*$/, "");
   var CHAVE = "tt:musica";

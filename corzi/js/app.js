@@ -39,6 +39,7 @@ gzIniciar({
   nome: "Corzi",
   inicio: CZR_INICIO,
   diario: czrDiario,
+  circuito: czrCircuito,
   livre: czrLivre,
   avanca: true,
   online: (tema, qtd) => czrOnline(tema, qtd),

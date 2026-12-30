@@ -190,6 +190,7 @@ function iniciar() {
   applyI18n();
   renderTopo();
   ligar();
+  if (GAMEZI_CIRCUITO) return gameziCircuitoLigar(comecarCircuito);
   renderConta();
   irInicio();
   if (location.hash === "#como-jogar") abrirAjuda();
