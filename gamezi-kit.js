@@ -10,6 +10,10 @@
 //   temas: [{ id, nome: [pt, en, es] }] (o primeiro é o padrão; aparecem como botões na partida livre e na sala online);
 //   avaliar(rodada, v, ms) → { certo, pontos }; valida(rodada, v); resumo(rodada) e respostaTexto(rodada, v) (HTML);
 //   quantias (opcional): [10, 20, 30] → o anfitrião escolhe quantas rodadas na sala; online(tema, qtd) recebe a escolhida;
+//   soOnline (opcional): true → não tem desafio do dia nem partida livre: a primeira tela já é a de criar ou entrar na sala
+//   (a Noite de jogos, em noite/, que também usa estes: marca: o logo de brand/, se não for o id; quantiaPadrao;
+//   sala: { html, padrao(), desenhar(anfitriao) } → um cartão a mais na sala, com o que ele guarda em settings (mudarSala);
+//   online recebe também o settings da sala; titulo(rodada); aoMostrar(tela); listaFinal(partida) e textoFinal(partida));
 //   extra (opcional): { card, telas, ligar(), idioma() } → um cartão a mais no início e telas próprias (o "Na mesa" do Censurazi);
 //   desenhar(el, rodada, e): desenha a rodada em el. e = { fase: "jogando" | "enviado" | "revelado", nova, v, res, responder }.
 //   Com e.nova falso a rodada já está desenhada nessa fase (o jogo pode só sair, para não reiniciar animações).
@@ -187,6 +191,7 @@ function show(tela) {
   document.querySelectorAll(".screen").forEach((s) => (s.hidden = s.id !== "screen-" + tela));
   document.body.dataset.screen = tela;
   window.scrollTo(0, 0);
+  if (GZ.aoMostrar) GZ.aoMostrar(tela);
 }
 
 function copiar(texto, btn) {
@@ -210,14 +215,14 @@ const KIT_ICONES = {
 // ───────────── telas ─────────────
 
 function kitMontar() {
-  const id = GZ.id;
+  const id = GZ.id, marca = GZ.marca || id;
   document.body.innerHTML = `
   <div class="topbar">
     <div class="topbar-left">
       <a class="icon-btn gamezi-back" href="../" data-i18n-aria="nav.back"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
       <button type="button" class="logo-btn" id="home-btn" data-i18n-aria="nav.home">
-        <img class="logo logo-light" src="../brand/${id}-logo.svg" alt="${GZ.nome}">
-        <img class="logo logo-dark" src="../brand/${id}-logo-dark.svg" alt="" aria-hidden="true">
+        <img class="logo logo-light" src="../brand/${marca}-logo.svg" alt="${GZ.marca ? "Gamezi" : GZ.nome}">
+        <img class="logo logo-dark" src="../brand/${marca}-logo-dark.svg" alt="" aria-hidden="true">
       </button>
     </div>
     <div class="topbar-actions">
@@ -228,8 +233,8 @@ function kitMontar() {
   <main>
     <section id="screen-home" class="screen home">
       <div class="home-head">
-        <img class="home-symbol logo-light" src="../brand/${id}-simbolo.svg" alt="" aria-hidden="true">
-        <img class="home-symbol logo-dark" src="../brand/${id}-simbolo-escuro.svg" alt="" aria-hidden="true">
+        ${GZ.soOnline ? "" : `<img class="home-symbol logo-light" src="../brand/${id}-simbolo.svg" alt="" aria-hidden="true">
+        <img class="home-symbol logo-dark" src="../brand/${id}-simbolo-escuro.svg" alt="" aria-hidden="true">`}
         <h1 class="home-tag" data-i18n="home.tag"></h1>
       </div>
       <div class="home-card daily" id="daily-card"></div>
@@ -318,7 +323,7 @@ function kitMontar() {
         </div>
       </div>
       <p class="feedback bad" id="online-error" aria-live="polite"></p>
-      <div class="actions"><button type="button" class="btn ghost" id="online-back" data-i18n="btn.back"></button></div>
+      <div class="actions" ${GZ.soOnline ? "hidden" : ""}><button type="button" class="btn ghost" id="online-back" data-i18n="btn.back"></button></div>
     </section>
 
     <section id="screen-lobby" class="screen narrow" hidden>
@@ -335,6 +340,7 @@ function kitMontar() {
         <p class="card-label" data-i18n="lobby.theme"></p>
         <div class="chips" id="lobby-temas" role="radiogroup"></div>
       </div>
+      ${GZ.sala ? GZ.sala.html : ""}
       <div class="home-card" id="lobby-qtd-box" hidden>
         <p class="card-label" data-i18n="lobby.rounds"></p>
         <div class="chips" id="lobby-qtd" role="radiogroup"></div>
@@ -524,6 +530,7 @@ function irInicio() {
   partida = null;
   duelo = null;
   if (modo === "online") modo = "livre";
+  if (GZ.soOnline) return abrirOnline();
   renderHome();
   show("home");
 }
@@ -638,7 +645,7 @@ function renderJogo() {
   }
   const tema = online ? s.tema : temaDaPartida;
   const comTema = GZ.temas && tema && tema !== GZ.temas[0].id;
-  $("game-title").textContent = modo === "diario" ? t("daily.kicker", { n: diaAtual }) : duelo && !online ? t("duelo.meta", { p: fmt(duelo.pontos) }) : comTema ? nomeTema(tema) : online ? t("game.online") : t("game.free");
+  $("game-title").textContent = GZ.titulo ? GZ.titulo(r) : modo === "diario" ? t("daily.kicker", { n: diaAtual }) : duelo && !online ? t("duelo.meta", { p: fmt(duelo.pontos) }) : comTema ? nomeTema(tema) : online ? t("game.online") : t("game.free");
   const vidas = !online && s.vidasMax;
   $("game-lives").hidden = !vidas;
   if (vidas) {
@@ -874,7 +881,7 @@ function sairDoJogo() {
 function kitLigar() {
   $("home-btn").onclick = () => (partida && partida.online ? sairDoJogo() : irInicio());
   $("help-btn").onclick = () => {
-    $("help-body").innerHTML = t("help.html") + t("help.livre");
+    $("help-body").innerHTML = t("help.html") + (GZ.soOnline ? "" : t("help.livre"));
     $("help-dialog").showModal();
   };
   $("help-link").onclick = () => $("help-btn").click();
@@ -1061,7 +1068,7 @@ async function criarSala() {
   let codigo = null;
   for (let k = 0; k < 5 && !codigo; k++) {
     const tentativa = Array.from({ length: 5 }, () => SALA_LETRAS[Math.floor(Math.random() * SALA_LETRAS.length)]).join("");
-    const { error } = await sb.from(tabela("salas")).insert({ code: tentativa, host_id: me.id, status: "lobby", settings: { tema: temaLivre(), qtd: qtdValida(store("qtd")) } });
+    const { error } = await sb.from(tabela("salas")).insert({ code: tentativa, host_id: me.id, status: "lobby", settings: { tema: temaLivre(), qtd: qtdValida(store("qtd")), ...(GZ.sala ? GZ.sala.padrao() : {}) } });
     if (!error) codigo = tentativa;
     else if (error.code !== "23505") throw erroDoBanco(error);
   }
@@ -1335,6 +1342,7 @@ function renderSala() {
       if (b && host) mudarQtdDaSala(Number(b.dataset.qtd)).catch(onlineErro);
     };
   }
+  if (GZ.sala) GZ.sala.desenhar(host);
   const dono = salaJogadores.find((p) => p.user_id === sala.host_id);
   $("lobby-start").hidden = !host;
   $("lobby-start").disabled = salaJogadores.length < 2;
@@ -1349,7 +1357,7 @@ function salaTema() {
 
 // Quantas rodadas na partida online (só nos jogos com GZ.quantias; nos outros, 10).
 function qtdValida(n) {
-  return GZ.quantias ? (GZ.quantias.includes(n) ? n : GZ.quantias[0]) : GZ_DIARIO_QTD;
+  return GZ.quantias ? (GZ.quantias.includes(n) ? n : GZ.quantiaPadrao || GZ.quantias[0]) : GZ_DIARIO_QTD;
 }
 
 function salaQtd() {
@@ -1359,7 +1367,13 @@ function salaQtd() {
 async function mudarQtdDaSala(n) {
   if (!isHost() || !GZ.quantias) return;
   store("qtd", n);
-  sala.settings = { ...(sala.settings || {}), qtd: qtdValida(n) };
+  await mudarSala({ qtd: qtdValida(n) });
+}
+
+// O anfitrião mudou alguma coisa da sala (tema, rodadas…): guarda no settings e avisa todo mundo.
+async function mudarSala(parte) {
+  if (!isHost()) return;
+  sala.settings = { ...(sala.settings || {}), ...parte };
   renderSala();
   await sb.from(tabela("salas")).update({ settings: sala.settings }).eq("code", sala.code);
   enviar("sala");
@@ -1368,10 +1382,7 @@ async function mudarQtdDaSala(n) {
 async function mudarTemaDaSala(id) {
   if (!isHost() || !GZ.temas) return;
   store("tema", id);
-  sala.settings = { ...(sala.settings || {}), tema: temaValido(id) };
-  renderSala();
-  await sb.from(tabela("salas")).update({ settings: sala.settings }).eq("code", sala.code);
-  enviar("sala");
+  await mudarSala({ tema: temaValido(id) });
 }
 
 async function tirarDaSala(uid) {
@@ -1388,7 +1399,7 @@ async function comecarOnline() {
   modo = "online";
   partidaRegistrada = false;
   partidaContada = false;
-  partida = gzNovaOnline({ jogadores: salaJogadores.map((p) => ({ id: p.user_id, nome: p.nick, skin: p.user_id === me.id ? gameziMinhaSkin() : gameziSkinValida(p.skin) })), rodadas: GZ.online(salaTema(), salaQtd()) });
+  partida = gzNovaOnline({ jogadores: salaJogadores.map((p) => ({ id: p.user_id, nome: p.nick, skin: p.user_id === me.id ? gameziMinhaSkin() : gameziSkinValida(p.skin) })), rodadas: GZ.online(salaTema(), salaQtd(), sala.settings || {}) });
   partida.tema = salaTema();
   chaveDesenhada = "";
   chaveDoEfeito = "";
@@ -1422,6 +1433,11 @@ function terminarOnline() {
   $("res-ranking").hidden = false;
   $("res-ranking").innerHTML = placar.map((j) =>
     `<li class="${j.pos === 1 ? "first" : ""}"><span class="pos">${j.pos}º</span>${gameziBoneco(j.skin || skinDe(j.id))}<b>${escapeHtml(j.nome)}</b><span>${escapeHtml(t("res.pts", { n: fmt(j.pontos) }))}</span></li>`).join("");
+  if (GZ.textoFinal) {
+    $("res-share").hidden = false;
+    $("res-share").onclick = (e) => copiar(GZ.textoFinal(s), e.currentTarget);
+  }
+  if (GZ.listaFinal) return void ($("res-list").innerHTML = GZ.listaFinal(s));
   const nome = (id) => (s.jogadores.find((j) => j.id === id) || {}).nome;
   $("res-list").innerHTML = s.hist.map((h) => {
     const quem = Object.entries(h.ganhos).filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1]).map(([id, p]) => `${nome(id)} +${p}`).join(", ") || "—";

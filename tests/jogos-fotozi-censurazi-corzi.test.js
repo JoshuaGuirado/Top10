@@ -182,7 +182,7 @@ test("Fotozi, Censurazi e Corzi estão no Gamezi: portal, conta, ranking, banco 
     assert.match(schema, new RegExp(`p_jogo not in \\([^)]*'${jogo}'`));
     assert.match(falso, new RegExp(`KIT = \\[[^\\]]*"${jogo}"`));
   }
-  assert.match(schema, /array\['topzi'[^\]]*'corzi'\] loop[\s\S]*_sair_da_sala/, "sair e assumir a sala");
+  assert.match(schema, /array\['topzi'[^\]]*'corzi', 'noite'\] loop[\s\S]*_sair_da_sala/, "sair e assumir a sala");
 });
 
 test("o banco é um script só (schema.sql, que roda de novo) e o ranking do dia aceita todos os jogos", () => {

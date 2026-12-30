@@ -2,7 +2,7 @@
 // Cada jogo fica numa pasta (topzi/…, patozi/…); os arquivos dele entram na lista com o caminho da pasta.
 // Online, busca sempre a versão nova (rede primeiro); sem internet, usa a cópia guardada.
 
-const CACHE = "gamezi-v70";
+const CACHE = "gamezi-v71";
 const FILES = [
   "./",
   "index.html",
@@ -49,7 +49,8 @@ const FILES = [
   "brand/censurazi-logo-dark.svg",
   "brand/censurazi-simbolo.svg",
   "brand/censurazi-simbolo-escuro.svg",
-  "dia/", "dia/index.html", "dia/style.css", "dia/js/jogo.js", "dia/js/textos.js", "dia/js/app.js",
+  "noite/", "noite/index.html", "noite/style.css", "noite/js/jogo.js", "noite/js/app.js",
+  "dia/", "dia/index.html", "dia/style.css", "dia/js/jogo.js", "dia/js/jogos.js", "dia/js/textos.js", "dia/js/app.js",
   "corzi/",
   "corzi/index.html",
   "corzi/style.css",
@@ -294,7 +295,7 @@ self.addEventListener("fetch", (e) => {
       .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => {
         if (hit) return hit;
         if (req.mode !== "navigate") return Response.error();
-        const jogo = ["topzi", "patozi", "datazi", "maisoumenozi", "cravazi", "tamanhozi", "emojizi", "contazi", "memorizi", "fotozi", "censurazi", "corzi", "dia"].find((j) => url.pathname.includes(`/${j}/`));
+        const jogo = ["topzi", "patozi", "datazi", "maisoumenozi", "cravazi", "tamanhozi", "emojizi", "contazi", "memorizi", "fotozi", "censurazi", "corzi", "dia", "noite"].find((j) => url.pathname.includes(`/${j}/`));
         return caches.match(jogo ? `${jogo}/index.html` : "index.html");
       })),
   );

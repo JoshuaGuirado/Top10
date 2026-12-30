@@ -14,6 +14,7 @@
 [data-cor="censurazi"] { --cor: #DBA6E8; }
 [data-cor="corzi"] { --cor: #9DA9FF; }
 [data-cor="gamezi"] { --cor: #FF7A6B; } /* o Gamezi do dia (dia/) */
+[data-cor="noite"] { --cor: #8F86FF; } /* a Noite de jogos (noite/) */
 :root { --cor-forca: 62%; }
 :root[data-theme="dark"] { --cor-forca: 34%; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cor-forca: 34%; } }
@@ -97,3 +98,7 @@ body.gz-na-sala:is([data-screen="lobby"], [data-screen="game"], [data-screen="re
 .gz-circuito main { padding-top: 6px; padding-bottom: 24px; }
 .gz-circuito :is(.topbar, #screen-home, .site-foot, .hud, .game-head:not(:has(#game-cat)), .solo-hud, .daily-head, .dots, .daily-dots, #game-next, #game-quit, #solo-next, #solo-end-sub, #daily-next, #game-lives, #leaderboard, #ideas, #end-btn, #pass-btn, #scoreboard, #versus, .turn-avatar, .turn-info) { display: none !important; }
 .gz-circuito #daily-form { margin-top: 12px; }
+
+/* ── Símbolo de um jogo num quadradinho da cor dele (gdIcone, em dia/js/jogos.js) ── */
+.gd-icone { display: grid; place-items: center; box-sizing: border-box; border-radius: 26%; background: color-mix(in srgb, var(--cor) var(--cor-forca), var(--bg)); }
+.gd-icone img { width: 66%; height: 66%; object-fit: contain; }

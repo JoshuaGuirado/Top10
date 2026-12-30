@@ -1,27 +1,6 @@
 // Textos do Gamezi do dia em [português, inglês, espanhol]. O idioma é o mesmo dos jogos (tt:lang).
 const LANGS = ["pt", "en", "es"];
 
-const GD_NOMES = {
-  topzi: "Topzi", patozi: "Patozi", datazi: "Datazi", maisoumenozi: "Maiorzi", cravazi: "Cravazi", tamanhozi: "Tamanhozi",
-  emojizi: "Emojizi", contazi: "Contazi", memorizi: "Memorizi", fotozi: "Fotozi", censurazi: "Censurazi", corzi: "Corzi",
-};
-
-// O que fazer na rodada de cada jogo (aparece no botão que leva para ela).
-const GD_PEDIDO = {
-  maisoumenozi: ["Tem mais ou tem menos?", "More or less?", "¿Más o menos?"],
-  emojizi: ["O que os emojis dizem?", "What do the emojis say?", "¿Qué dicen los emojis?"],
-  datazi: ["Em que ano foi?", "What year was it?", "¿En qué año fue?"],
-  corzi: ["Toque na cor certa, rápido!", "Tap the right color, fast!", "¡Toca el color correcto, rápido!"],
-  patozi: ["Chegue perto sem passar", "Get close without going over", "Acércate sin pasarte"],
-  contazi: ["Faça a conta, rápido!", "Do the math, fast!", "¡Haz la cuenta, rápido!"],
-  fotozi: ["O que tem na foto?", "What's in the photo?", "¿Qué hay en la foto?"],
-  memorizi: ["Repita a sequência", "Repeat the sequence", "Repite la secuencia"],
-  tamanhozi: ["Acerte o tamanho", "Get the size right", "Acierta el tamaño"],
-  censurazi: ["Descubra a palavra secreta", "Find the secret word", "Descubre la palabra secreta"],
-  cravazi: ["Crave o número em 6 chutes", "Nail the number in 6 guesses", "Clava el número en 6 intentos"],
-  topzi: ["1 minuto para achar a lista", "1 minute to find the list", "1 minuto para hallar la lista"],
-};
-
 const TEXTOS = {
   "nav.back": ["Voltar para o Gamezi", "Back to Gamezi", "Volver a Gamezi"],
   "nav.settings": ["Configurações", "Settings", "Ajustes"],

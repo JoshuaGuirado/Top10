@@ -10,7 +10,7 @@ const ler = (f) => fs.readFileSync(path.join(SITE, f), "utf8");
 
 function abrirRegras() {
   const ctx = vm.createContext({ console });
-  for (const f of ["gamezi-conta.js", "gamezi-sorteio.js", "dia/js/jogo.js", "dia/js/textos.js"]) vm.runInContext(ler(f), ctx);
+  for (const f of ["gamezi-conta.js", "gamezi-sorteio.js", "dia/js/jogo.js", "dia/js/jogos.js", "dia/js/textos.js"]) vm.runInContext(ler(f), ctx);
   return (e) => JSON.parse(vm.runInContext(`JSON.stringify(${e})`, ctx));
 }
 

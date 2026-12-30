@@ -54,8 +54,16 @@
   (`.gz-circuito`). A rodada do dia é a `<prefixo>Circuito(dia)` do `js/jogo.js` (Topzi: `circuitoList`, 1 minuto para a lista): nunca é
   item do desafio do próprio jogo naquele dia, e o dia 1 está fixado em `tests/dia.test.js`. Regra, ordem ou jogo novo no circuito: só
   com data marcada (muda a nota máxima, aqui e no `schema.sql`). Não entra nas ligas; vale para a sequência, o nível e o
-  `gamezi_uso`. No portal é a faixa `#dia-card` em cima da grade (baixinha, para a grade continuar cabendo no celular). O teste
+  `gamezi_uso`. No portal é o cartão `#dia-card` em cima da grade (baixinho, para a grade continuar cabendo no celular). O teste
   `tests/dia.e2e.js` joga as 12 rodadas (`FOTOS=pasta` guarda as telas).
+- Noite de jogos (`noite/`, chaves `nt:*`, tabelas `noite_*`): uma sala só, vários jogos seguidos (o anfitrião escolhe ou sorteia 5; 1, 2, 3 ou 5
+  rodadas de cada), placar somado e campeão. É o online do kit (`GZ.soOnline`, `GZ.sala`, `GZ.listaFinal`…, ver o topo do `gamezi-kit.js`) com
+  a rodada num quadro como no Gamezi do dia (`#circuito=N`; os pontos, 0 a 100, são a resposta). N é um dia de 30 a 330 à frente de hoje, para
+  nunca ser a rodada do Gamezi do dia de hoje. A ordem é sorteada e o último jogo vale o dobro. Quem responde só vê o resultado quando todos
+  respondem. Regras e tempo de cada jogo em `noite/js/jogo.js` (`NT_JOGOS`; `proprio: true` = o jogo já tem barra de tempo). Não tem ranking, não
+  conta nas ligas nem no recorde dos jogos. Nomes, pedidos e símbolos dos jogos (dia e noite): `dia/js/jogos.js`. No portal, os cartões do Gamezi do
+  dia e da Noite ficam lado a lado (`.dia-par`), para a grade caber no celular. Jogo novo do Gamezi: pôr em `NT_JOGOS`, `GD_NOMES`, `GD_PEDIDO` e em
+  `tests/jogar-rodada.js`. Teste: `tests/noite.e2e.js` (as 12 rodadas em duas abas).
 - Desafio do dia sem repetir: `gamezi-sorteio.js` (raiz; Datazi, Cravazi, Patozi, Emojizi, Censurazi e Fotozi), a partir de 31/12/2026: um item só
   volta depois que todos saíram. Vale para a linha do `*_DIARIO_POOLS` com `semRepetir: true`; **toda linha nova desses jogos
   leva `semRepetir: true`** (sem isso, volta o sorteio antigo). `tests/sorteio.test.js` fixa os dias que já passaram.

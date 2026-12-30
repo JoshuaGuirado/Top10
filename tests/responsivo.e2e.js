@@ -104,6 +104,24 @@ function medir(W) {
     await fechar();
     await tentar("dia-resultado", () => page.evaluate(() => mostrarResultado(1, { acertos: 1140, pontos: [100, 98, 70, 94, 100, 97, 100, 98, 100, 100, 83, 100], ms: 185000 })));
 
+    // ── Noite de jogos (as rodadas estão em tests/noite.e2e.js) ──
+    await tentar("noite-inicio", () => page.goto(base + "/noite/index.html"));
+    await tentar("noite-ajuda", () => page.click("#help-btn"));
+    await fechar();
+    await tentar("noite-sala", () => page.evaluate(() => {
+      me = { id: "a" };
+      sala = { code: "ABCDE", host_id: "a", status: "lobby", settings: { jogos: ["topzi", "corzi", "maisoumenozi"], qtd: 3 } };
+      salaJogadores = ["Ana", "Beto Comprido Sim", "Caio"].map((nick, i) => ({ user_id: "abc"[i], nick: nick.slice(0, 16) }));
+      mostrarSala();
+    }));
+    await tentar("noite-fim", () => page.evaluate(() => {
+      const js = salaJogadores.map((p, i) => ({ id: p.user_id, nome: p.nick }));
+      partida = gzNovaOnline({ jogadores: js, rodadas: ntRodadas(NT_IDS, 1, 1) });
+      partida.rodadas.forEach(() => { js.forEach((j, i) => gzOnlineResponder(partida, j.id, 90 - i, 1, ntValida)); gzOnlineRevelar(partida, ntAvaliar); gzOnlineProxima(partida); });
+      partidaContada = true;
+      terminarOnline();
+    }));
+
     // ── Topzi ──
     await tentar("topzi-inicio", () => page.goto(base + "/topzi/index.html"));
     await tentar("topzi-config", () => page.click("#settings-btn"));

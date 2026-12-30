@@ -82,3 +82,32 @@ reset role;
 do $$ begin
   if not exists (select 1 from public.gamezi_uso where jogo = 'gamezi' and desafio_do_dia = 1) then raise exception 'gamezi_uso sem o Gamezi do dia'; end if;
 end $$;
+
+-- Noite de jogos (não tem desafio do dia): criar a sala, entrar, histórico, passar o anfitrião e sair.
+set role authenticated;
+do $$
+declare novo uuid; n int;
+begin
+  perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
+  insert into public.noite_salas (code, host_id, settings) values ('NOITE', auth.uid(), '{"qtd":3,"jogos":["topzi","corzi"]}');
+  insert into public.noite_sala_jogadores (sala_code, user_id, nick, skin) values ('NOITE', auth.uid(), 'Beto', '{"cor":1}');
+  perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
+  insert into public.noite_sala_jogadores (sala_code, user_id, nick) values ('NOITE', auth.uid(), 'Ana');
+  update public.noite_salas set settings = '{}' where code = 'NOITE'; -- quem não é o anfitrião não muda nada
+  if (select settings from public.noite_salas where code = 'NOITE') = '{}'::jsonb then raise exception 'noite: convidado mudou a sala'; end if;
+  perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
+  update public.noite_salas set status = 'playing', state = '{"n":0}' where code = 'NOITE';
+  insert into public.noite_partidas (sala_code, rodadas, players) values ('NOITE', 6, '[{"uid":"22222222-2222-2222-2222-222222222222"}]');
+  reset role; -- a visão é só do dono, no painel
+  select count(*) into n from public.gamezi_salas where jogo = 'noite' and codigo = 'NOITE';
+  set role authenticated;
+  if n <> 1 then raise exception 'noite fora da visão gamezi_salas'; end if;
+  novo := public.noite_sair_da_sala('NOITE');
+  if novo <> '11111111-1111-1111-1111-111111111111' then raise exception 'noite sair_da_sala: %', novo; end if;
+  perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
+  perform public.noite_sair_da_sala('NOITE');
+  select count(*) into n from public.noite_salas where code = 'NOITE';
+  if n <> 0 then raise exception 'noite: a sala vazia ficou'; end if;
+  perform public.noite_limpar_salas();
+  raise notice 'noite de jogos ok (sala, histórico e anfitrião)';
+end $$;

@@ -49,10 +49,17 @@
     <main class="portal">
       <h1 class="portal-tag" data-t="tag">Jogos rápidos para jogar sozinho ou com a turma.</h1>
       <!-- Gamezi do dia (dia/): uma rodada de cada jogo. Faz o papel de chamada; por isso é baixinho, para a grade não descer. -->
-      <a class="dia-card" id="dia-card" data-cor="gamezi" href="dia/">
-        <span class="dia-txt"><b data-t="circuito">Gamezi do dia</b><small id="dia-sub"></small></span>
-        <span class="dia-btn" id="dia-btn"></span>
-      </a>
+      <div class="dia-par">
+        <a class="dia-card" id="dia-card" data-cor="gamezi" href="dia/">
+          <span class="dia-txt"><b data-t="circuito">Gamezi do dia</b><small id="dia-sub"></small></span>
+          <span class="dia-btn" id="dia-btn"></span>
+        </a>
+        <!-- Noite de jogos (noite/): uma sala só, vários jogos seguidos e um campeão. -->
+        <a class="dia-card noite-card" id="noite-card" data-cor="noite" href="noite/">
+          <span class="dia-txt"><b data-t="noite">Noite de jogos</b><small data-t="noiteSub">Com a turma: vários jogos, um campeão</small></span>
+          <span class="dia-btn" data-t="chamar">Chamar</span>
+        </a>
+      </div>
       <div class="portal-chips">
         <a class="portal-level" id="portal-level" href="conta.html" hidden></a>
         <span class="portal-streak" id="portal-streak" hidden></span>
@@ -251,6 +258,9 @@
       circuitoSub: ["12 jogos, uma rodada de cada, uma nota", "12 games, one round each, one score", "12 juegos, una ronda de cada uno, una nota"],
       circuitoMeio: ["Você parou na rodada {n} de 12", "You stopped at round {n} of 12", "Te quedaste en la ronda {n} de 12"],
       circuitoFeito: ["✓ Feito hoje: {n} pontos", "✓ Done today: {n} points", "✓ Hecho hoy: {n} puntos"],
+      noite: ["Noite de jogos", "Game night", "Noche de juegos"],
+      noiteSub: ["Com a turma: vários jogos, um campeão", "With friends: many games, one champion", "Con amigos: varios juegos, un campeón"],
+      chamar: ["Chamar", "Invite", "Invitar"],
       jogar: ["Jogar", "Play", "Jugar"],
       continuar: ["Continuar", "Continue", "Continuar"],
       ver: ["Ver", "See", "Ver"],
@@ -344,6 +354,7 @@
       a.addEventListener("click", function () { gameziEvento("abriu_jogo", { jogo: a.getAttribute("href").replace("/", "") }); });
     });
     document.getElementById("dia-card").addEventListener("click", function () { gameziEvento("abriu_jogo", { jogo: "gamezi" }); });
+    document.getElementById("noite-card").addEventListener("click", function () { gameziEvento("abriu_jogo", { jogo: "noite" }); });
     document.getElementById("lang").addEventListener("change", function (e) { lang = e.target.value; save("lang", lang); render(); });
     document.getElementById("theme").addEventListener("click", function () {
       var next = isDark() ? "light" : "dark";

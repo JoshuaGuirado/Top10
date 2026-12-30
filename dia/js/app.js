@@ -48,11 +48,6 @@ function show(tela) {
   scrollTo(0, 0);
 }
 
-function icone(jogo) {
-  const arq = jogo === "topzi" ? "simbolo" : jogo + "-simbolo";
-  return `<span class="gd-icone" data-cor="${jogo}"><img class="logo-light" src="../brand/${arq}.svg" alt=""><img class="logo-dark" src="../brand/${arq}-escuro.svg" alt=""></span>`;
-}
-
 // ───────────── o que está guardado ─────────────
 
 function diaHoje() {
@@ -116,7 +111,7 @@ function renderHome() {
   const pontos = feito ? feito.pontos : a ? a.pontos : [];
   $("gd-jogos").innerHTML = GD_ORDEM.map((j, i) => {
     const fez = i < pontos.length;
-    return `<div class="gd-jogo${fez ? " feito" : i === pontos.length && i ? " vez" : ""}" title="${GD_NOMES[j]}">${icone(j)}<span>${fez ? pontos[i] : i + 1}</span></div>`;
+    return `<div class="gd-jogo${fez ? " feito" : i === pontos.length && i ? " vez" : ""}" title="${GD_NOMES[j]}">${gdIcone(j)}<span>${fez ? pontos[i] : i + 1}</span></div>`;
   }).join("");
 }
 
@@ -280,7 +275,7 @@ function mostrarResultado(dia, reg, agora = false) {
   $("res-sub").textContent = [t("res.de", { n: fmt(GD_MAX) }), gameziTempo(reg.ms), agora && recordeAgora ? t("novoRecorde") : "", seq > 1 ? t("seq", { n: seq }) : ""].filter(Boolean).join(" · ");
   $("res-share").onclick = (e) => compartilhar(dia, reg, e.currentTarget);
   $("res-home").onclick = irInicio;
-  $("res-lista").innerHTML = GD_ORDEM.map((j, i) => `<a class="gd-linha" href="../${j}/index.html">${icone(j)}<b>${GD_NOMES[j]}</b><em class="${reg.pontos[i] ? "" : "zero"}">${reg.pontos[i] || 0}</em></a>`).join("");
+  $("res-lista").innerHTML = GD_ORDEM.map((j, i) => `<a class="gd-linha" href="../${j}/index.html">${gdIcone(j)}<b>${GD_NOMES[j]}</b><em class="${reg.pontos[i] ? "" : "zero"}">${reg.pontos[i] || 0}</em></a>`).join("");
   gameziRankingDoDia({
     box: $("leaderboard"), jogo: "gamezi", dia, hoje: diaHoje(), reg, lang, nick: store("nick"),
     salvar: (r) => store("diario", { ...diarios(), [dia]: r }),

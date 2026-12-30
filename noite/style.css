@@ -1,0 +1,63 @@
+/* Noite de jogos: o que não vem de ../gamezi-kit.css. A primeira tela é a de criar ou entrar na sala. */
+body[data-screen="online"]:not([data-screen="home"]) .topbar .gamezi-back { display: inline-grid; }
+#screen-online h2 { font-size: 2.6rem; margin-bottom: 4px; }
+
+/* sala: os jogos da noite */
+.nt-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.nt-topo .card-label { margin: 0; }
+.nt-topo .chip { background: var(--fg); color: var(--bg); min-height: 36px; padding: 7px 16px; }
+.nt-jogos { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px 6px; }
+.nt-jogo { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 6px 2px; border: 0; border-radius: var(--r-sm); background: none; font-weight: 700; font-size: .78rem; color: var(--fg); }
+.nt-jogo .gd-icone { width: 46px; height: 46px; transition: transform .12s; }
+.nt-jogo[aria-pressed="true"] .gd-icone { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4.5px var(--accent); }
+.nt-jogo[aria-pressed="false"] { color: var(--muted); }
+.nt-jogo[aria-pressed="false"] .gd-icone { opacity: .45; filter: grayscale(1); }
+.nt-jogo:disabled { cursor: default; }
+.nt-jogo:focus-visible { outline: 2px solid var(--accent); }
+#nt-resumo { margin: 10px 0 0; }
+#nt-sala { margin-bottom: 12px; }
+/* "Começar" sempre à vista, mesmo com a lista de jogos comprida */
+#screen-lobby > .actions { position: sticky; bottom: 0; z-index: 3; margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1.5px solid var(--line); }
+
+/* a rodada: a tela inteira é do jogo; embaixo, só depois de responder, quem já foi e o placar */
+body[data-screen="game"] { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+body[data-screen="game"] .topbar { width: 100%; padding-top: 8px; padding-bottom: 4px; }
+body[data-screen="game"] :is(#help-btn, .setting-row:has(#lang-select), .setting-row:has(#theme-btn)) { display: none; } /* o jogo do quadro abre com os guardados */
+body[data-screen="game"] main { flex: 1; min-height: 0; width: 100%; max-width: none; padding: 0; display: flex; }
+#screen-game { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+#screen-game[hidden] { display: none; }
+#screen-game > * { flex: none; }
+#screen-game > .hud { width: 100%; max-width: 800px; margin: 0 auto; padding: 0 16px; box-sizing: border-box; }
+#screen-game > :is(.timebar, .sent) { display: none; }
+#screen-game > .round { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0; }
+.nt-tempo { flex: none; height: 6px; margin: 2px 16px 0; border-radius: 3px; overflow: hidden; }
+.nt-tempo.andando { background: var(--line); }
+.nt-tempo.andando::before { content: ""; display: block; height: 100%; border-radius: 3px; background: var(--accent); transform-origin: left; animation: nt-tempo var(--tempo) linear forwards; }
+@keyframes nt-tempo { to { transform: scaleX(0); } }
+.nt-palco { position: relative; flex: 1; min-height: 0; }
+.nt-palco iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; color-scheme: normal; }
+.nt-palco iframe.na-vez { visibility: visible; }
+.nt-capa { position: absolute; inset: 0; z-index: 2; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 20px; text-align: center; background: var(--bg); }
+.nt-capa[hidden] { display: none; }
+.nt-capa > * { max-width: 30ch; }
+.nt-capa b { font-stretch: 75%; font-weight: 800; font-size: 2.2rem; line-height: 1; }
+.nt-capa span:not(.gd-icone) { color: var(--muted); font-weight: 600; }
+.nt-capa .gd-icone { width: 108px; height: 108px; margin-bottom: 8px; }
+.nt-capa[data-cor]:not([data-cor=""]) b { font-size: 3.4rem; }
+.nt-capa[data-cor]:not([data-cor=""]) span:not(.gd-icone) { font-size: 1.15rem; color: var(--fg); }
+.nt-capa small { font-size: 1rem; font-weight: 700; color: var(--muted); }
+.nt-capa em { font-style: normal; font-weight: 800; padding: 6px 16px; border-radius: 999px; background: var(--accent); color: var(--on-accent); }
+.nt-conta { display: block; width: 180px; height: 6px; margin-top: 14px; border-radius: 3px; background: var(--accent); transform-origin: left; animation: nt-tempo linear forwards; }
+.nt-fim { flex: none; margin: 0; padding: 10px 16px; text-align: center; font-weight: 800; background: var(--surface); }
+#screen-game > .feedback-box { margin: 0; padding: 10px 16px 4px; border-top: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; gap: 16px; }
+#screen-game > .feedback-box[hidden] { display: none; }
+#screen-game > .feedback-box .verdict { margin: 0; font-size: 1.5rem; }
+#screen-game > .feedback-box .btn { white-space: nowrap; }
+#screen-game > .players { width: 100%; max-width: 800px; margin: 0 auto; padding: 8px 16px; box-sizing: border-box; justify-content: center; max-height: 28vh; overflow-y: auto; }
+#screen-game > .actions { margin: 0; padding: 0 16px calc(6px + env(safe-area-inset-bottom)); }
+body[data-fase="jogando"] #screen-game > :is(.players, .actions) { display: none; }
+
+/* resultado: quem ganhou cada jogo */
+#res-share { background: var(--fg); color: var(--bg); }
+#res-list .gd-icone { width: 36px; height: 36px; flex: none; }
+@media (prefers-reduced-motion: reduce) { .nt-jogo .gd-icone { transition: none; } }

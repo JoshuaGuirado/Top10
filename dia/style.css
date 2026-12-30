@@ -6,8 +6,6 @@
 /* início: os 12 jogos na ordem das rodadas (com os pontos de quem já jogou) */
 .gd-jogos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .gd-jogo { display: grid; justify-items: center; gap: 4px; min-width: 0; font-weight: 700; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.gd-icone { display: grid; place-items: center; box-sizing: border-box; border-radius: 26%; background: color-mix(in srgb, var(--cor) var(--cor-forca), var(--bg)); }
-.gd-icone img { width: 66%; height: 66%; object-fit: contain; }
 .gd-jogo .gd-icone { width: 100%; max-width: 52px; aspect-ratio: 1; }
 .gd-jogo.feito { color: var(--fg); }
 .gd-jogo.vez .gd-icone { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
