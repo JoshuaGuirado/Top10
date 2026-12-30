@@ -18,7 +18,7 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 
-const LARGURAS = [320, 360, 390];
+const LARGURAS = process.env.LARGURAS ? process.env.LARGURAS.split(",").map(Number) : [320, 360, 390]; // LARGURAS=320 roda só uma
 const FOTOS = process.env.FOTOS ? path.join(__dirname, "fotos-celular") : null;
 
 // Roda na página: o que passa da largura da tela (fora de caixas que rolam ou cortam de propósito).
@@ -130,7 +130,15 @@ function medir(W) {
     await fechar();
     await tentar("patozi-opcoes", () => page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true))));
     await tentar("patozi-partida", () => page.click("#setup-go"));
-    await tentar("patozi-chute", async () => { await page.waitForSelector("#guess", { timeout: 20000 }); await page.fill("#guess", "123456789"); await page.press("#guess", "Enter"); await page.waitForTimeout(400); });
+    // Quem começa é sorteado: às vezes os computadores fecham a rodada antes da vez da pessoa; aí é só ir para a próxima.
+    const esperarVez = async () => {
+      for (let i = 0; i < 6; i++) {
+        await page.waitForSelector("#guess:visible, #next-btn:visible", { timeout: 20000 });
+        if (await page.isVisible("#guess")) return;
+        await page.click("#next-btn");
+      }
+    };
+    await tentar("patozi-chute", async () => { await esperarVez(); await page.fill("#guess", "123456789"); await page.press("#guess", "Enter"); await page.waitForTimeout(400); });
     await tentar("patozi-revelacao", async () => {
       for (let i = 0; i < 30 && !(await page.isVisible("#reveal")); i++) {
         if (await page.isVisible("#nem-btn:not([disabled])")) await page.click("#nem-btn");

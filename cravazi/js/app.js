@@ -222,12 +222,21 @@ function aplicarChute(valor) {
   renderJogo();
   const fim = czRodadaAcabou(partida);
   animar(fim ? $("nailed") : $("hint"));
+  efeitoDoChute(dica, $("nailed"), fim);
   if (fim) {
     if (dica === "cravou" && navigator.vibrate) navigator.vibrate([40, 40, 80]);
     $("next-btn").focus();
   } else if (souDaVez()) {
     focarCampo("guess");
   }
+}
+
+// Som do chute (../gamezi-efeitos.js): sobe no "É MAIS", desce no "É MENOS"; cravou tem confete.
+function efeitoDoChute(dica, el, acabou = false) {
+  if (dica === "cravou") gameziEfeitoRodada(el, { certo: true, seguidos: 4 });
+  else if (acabou) gameziSom.errado();
+  else if (dica === "mais") gameziSom.sobe();
+  else gameziSom.desce();
 }
 
 function animar(el) {
@@ -277,6 +286,9 @@ function terminar() {
   }
   renderResultado();
   show("results");
+  // Com a turma no mesmo celular a festa é de quem ganhou; online, só no celular de quem ganhou.
+  const ganhou = czVencedores(partida).some((j) => modo !== "online" || (me && j.id === me.id));
+  gameziEfeitoFim(ganhou ? "chuva" : "");
 }
 
 function renderResultado() {

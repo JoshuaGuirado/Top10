@@ -112,6 +112,8 @@ const KIT_T = {
   "lobby.shareText": ["Bora jogar {nome} comigo? Entre na sala: {url}", "Play {nome} with me! Join the room: {url}", "¿Jugamos {nome}? Entra en la sala: {url}"],
   "lobby.players": ["Na sala", "In the room", "En la sala"],
   "lobby.theme": ["Tema", "Theme", "Tema"],
+  "tema.mudar": ["Mudar", "Change", "Cambiar"],
+  "tema.fechar": ["Fechar", "Close", "Cerrar"],
   "lobby.rounds": ["Rodadas", "Rounds", "Rondas"],
   "lobby.host": ["anfitrião", "host", "anfitrión"],
   "lobby.you": ["você", "you", "tú"],
@@ -373,6 +375,8 @@ let diaAtual = 0;
 let rodadaDesde = 0; // quando a rodada da vez apareceu (performance.now)
 let tempoMs = 0; // tempo pensando no desafio do dia (desempata o ranking)
 let chaveDesenhada = "";
+let chaveDoEfeito = ""; // rodada que já fez o som e o confete do resultado (não repete ao trocar o idioma)
+let tiqueEm = 0; // último segundo que fez "tique" no fim do tempo
 
 function semanaHtml(hoje = new Date()) {
   const loc = { pt: "pt-BR", en: "en", es: "es" }[lang];
@@ -394,7 +398,7 @@ function renderHome() {
   $("daily-card").innerHTML = `
     <div class="daily-top">
       <b class="daily-name">${escapeHtml(t("daily.name"))}</b>
-      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString({ pt: "pt-BR", en: "en", es: "es" }[lang]))}</span>
+      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString({ pt: "pt-BR", en: "en", es: "es" }[lang], { day: "2-digit", month: "2-digit" }))}</span>
       <button type="button" class="btn ${feito ? "ghost" : ""}" id="daily-btn">${escapeHtml(t(feito ? "btn.share" : "btn.play"))}</button>
     </div>
     ${semanaHtml()}
@@ -425,12 +429,25 @@ function nomeTema(id) {
   return x ? tr(x.nome) : "";
 }
 
+// Com muitos temas aparece só o escolhido e o botão "Mudar", que abre a lista (senão ela empurra o Online para fora da tela).
+const TEMAS_SEM_LISTA = 4;
+
 function chipsTemas(el, atual, onEscolher, editavel = true) {
+  const recolhe = GZ.temas.length > TEMAS_SEM_LISTA;
+  const aberto = !recolhe || (editavel && el.dataset.aberto === "1");
   el.innerHTML = GZ.temas.map((x) =>
-    `<button type="button" role="radio" aria-checked="${x.id === atual}" class="chip ${x.id === atual ? "active" : ""}" data-tema="${x.id}" ${editavel ? "" : "disabled"}>${escapeHtml(tr(x.nome))}</button>`).join("");
+    `<button type="button" role="radio" aria-checked="${x.id === atual}" class="chip ${x.id === atual ? "active" : ""}" data-tema="${x.id}" ${aberto || x.id === atual ? "" : "hidden"} ${editavel ? "" : "disabled"}>${escapeHtml(tr(x.nome))}</button>`).join("") +
+    (recolhe && editavel ? `<button type="button" class="chip chip-mudar" data-mudar-tema aria-expanded="${aberto}">${escapeHtml(t(aberto ? "tema.fechar" : "tema.mudar"))}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : "");
   el.onclick = (e) => {
+    if (e.target.closest("[data-mudar-tema]")) {
+      el.dataset.aberto = aberto ? "" : "1";
+      chipsTemas(el, atual, onEscolher, editavel);
+      return el.querySelector("[data-mudar-tema]").focus();
+    }
     const b = e.target.closest("[data-tema]");
-    if (b && editavel) onEscolher(b.dataset.tema);
+    if (!b || !editavel) return;
+    el.dataset.aberto = "";
+    onEscolher(b.dataset.tema);
   };
 }
 
@@ -470,6 +487,7 @@ function comecar(estado) {
   partida = estado;
   tempoMs = 0;
   chaveDesenhada = "";
+  chaveDoEfeito = "";
   show("game");
   novaRodada();
 }
@@ -531,10 +549,21 @@ function renderJogo() {
     $("game-next").hidden = online && !anfitriao;
     $("game-next").textContent = t(acaba ? "game.finish" : "game.next");
   }
+  efeitoDaRodada(chave.slice(0, chave.lastIndexOf(":")), revelado, res, v);
   $("sent").hidden = !online || (revelado ? isHost() : fase !== "enviado");
   $("sent").textContent = t(revelado ? "on.waitHost" : "on.sent");
   $("players").hidden = !online;
   if (online) renderJogadoresOnline();
+}
+
+// Som, confete e animação de quando a resposta aparece (../gamezi-efeitos.js), uma vez por rodada.
+function efeitoDaRodada(chave, revelado, res, v) {
+  if (!revelado || chave === chaveDoEfeito) return;
+  chaveDoEfeito = chave;
+  const certo = !!(res && res.certo);
+  let seguidos = 0;
+  if (certo && !partida.online) for (let i = partida.n; i >= 0 && partida.respostas[i] && partida.respostas[i].certo; i--) seguidos += 1;
+  gameziEfeitoRodada($("verdict"), { certo, seguidos, neutro: partida.online && v === undefined });
 }
 
 // O jogo chama quando a pessoa responde (v) — ou o tempo, com null.
@@ -570,6 +599,10 @@ function relogio() {
   const resta = Math.max(0, limite - passou);
   $("timebar-fill").style.transform = `scaleX(${resta / limite})`;
   $("timebar").classList.toggle("low", resta <= 3000);
+  // Os 3 últimos segundos fazem "tique" (online, só para quem ainda não respondeu).
+  const seg = Math.ceil(resta / 1000);
+  if (seg !== tiqueEm && seg > 0 && seg <= 3 && !(s.online && me && s.respostas[me.id])) gameziSom.tique();
+  tiqueEm = seg;
   if (resta <= 0 && !s.online) responderAgora(null);
 }
 
@@ -586,7 +619,7 @@ function terminar() {
   const reg = { acertos: s.pontos, certas: s.acertos, total: s.respostas.length, marcas: s.respostas.map((r) => r.certo), rodadas: s.rodadas.slice(0, s.respostas.length), respostas: s.respostas.map((r) => r.v), pontosRodada: s.respostas.map((r) => r.pontos), ms: Math.round(tempoMs) };
   if (modo === "diario" && !diarios()[diaAtual]) store("diario", { ...diarios(), [diaAtual]: reg });
   partida = null;
-  mostrarResultado(reg, recorde);
+  mostrarResultado(reg, recorde, true);
 }
 
 function mostrarResultadoSalvo(dia, reg) {
@@ -606,11 +639,16 @@ function telaResultado() {
   $("res-home").onclick = irInicio;
 }
 
-function mostrarResultado(reg, recorde) {
+// agora: a partida acabou de acabar (os pontos sobem e tem festa); sem ele, é um resultado salvo.
+function mostrarResultado(reg, recorde, agora = false) {
   const diario = modo === "diario";
   telaResultado();
   $("res-kicker").textContent = diario ? t("daily.kicker", { n: diaAtual }) : t("game.free") + (GZ.temas ? " · " + nomeTema(temaDaPartida) : "");
-  $("res-score").textContent = t("res.pts", { n: fmt(reg.acertos) });
+  const pontos = (n) => t("res.pts", { n: fmt(n) });
+  if (agora) gameziSubirPontos($("res-score"), reg.acertos, pontos);
+  else gameziPontosFixos($("res-score"), pontos(reg.acertos));
+  const medalha = gameziMedalha($("res-kicker"), diario ? reg.acertos / (GZ_DIARIO_QTD * GZ_PONTOS_MAX) : null);
+  if (agora) gameziEfeitoFim(recorde || medalha === 1 ? "chuva" : medalha === 2 ? "festa" : "");
   const certas = t("res.right", { a: reg.certas, b: reg.total });
   $("res-sub").textContent = diario
     ? certas + (sequenciaDiaria() > 1 ? " · " + t("res.streak", { n: sequenciaDiaria() }) : "")
@@ -1181,6 +1219,7 @@ async function comecarOnline() {
   partida = gzNovaOnline({ jogadores: salaJogadores.map((p) => ({ id: p.user_id, nome: p.nick, skin: p.user_id === me.id ? gameziMinhaSkin() : gameziSkinValida(p.skin) })), rodadas: GZ.online(salaTema(), salaQtd()) });
   partida.tema = salaTema();
   chaveDesenhada = "";
+  chaveDoEfeito = "";
   rodadaDesde = performance.now();
   show("game");
   renderJogo();
@@ -1200,8 +1239,10 @@ function terminarOnline() {
   telaResultado();
   const placar = gzPlacar(s);
   const venc = placar.filter((j) => j.pos === 1);
+  gameziMedalha($("res-kicker"), null);
+  gameziEfeitoFim(me && venc.some((j) => j.id === me.id) ? "chuva" : "");
   $("res-kicker").textContent = t("game.online") + (GZ.temas ? " · " + nomeTema(s.tema) : "");
-  $("res-score").textContent = venc.length === 1 ? t("res.won", { nome: venc[0].nome }) : t("res.tie");
+  gameziPontosFixos($("res-score"), venc.length === 1 ? t("res.won", { nome: venc[0].nome }) : t("res.tie"));
   $("res-sub").textContent = venc[0] ? t("res.pts", { n: fmt(venc[0].pontos) }) : "";
   $("res-again").textContent = t("res.backRoom");
   $("res-again").onclick = () => voltarParaSala().catch(onlineErro);

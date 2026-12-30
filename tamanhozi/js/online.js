@@ -484,7 +484,9 @@ function terminarOnline() {
   const placar = tzPlacar(s);
   const venc = placar.filter((j) => j.pos === 1);
   $("res-kicker").textContent = t("game.online") + " · " + t("cat." + salaCategoria());
-  $("res-score").textContent = venc.length === 1 ? t("res.won", { nome: venc[0].nome }) : t("res.tie");
+  gameziPontosFixos($("res-score"), venc.length === 1 ? t("res.won", { nome: venc[0].nome }) : t("res.tie"));
+  gameziMedalha($("res-kicker"), null);
+  gameziEfeitoFim(me && venc.some((j) => j.id === me.id) ? "chuva" : "");
   $("res-sub").textContent = venc[0] ? (venc[0].pontos === 1 ? t("res.pts1") : t("res.pts", { n: venc[0].pontos })) : "";
   $("res-share").hidden = true;
   $("res-again").hidden = false;

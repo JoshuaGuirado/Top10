@@ -27,6 +27,7 @@ const MZ_NOMES_TEMAS = {
 };
 
 function mzBip(c, ms) {
+  if (!gameziSomLigado()) return;
   try {
     mzAudio = mzAudio || new (window.AudioContext || window.webkitAudioContext)();
     const o = mzAudio.createOscillator();

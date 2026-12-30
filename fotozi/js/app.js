@@ -371,6 +371,7 @@ function fzChutar(texto) {
   inp.classList.remove("shake");
   void inp.offsetWidth;
   inp.classList.add("shake");
+  gameziSom.errado();
   fzAbrirMais();
   inp.focus();
 }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-cor="cravazi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,6 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../gamezi-visual.css">
   <!-- Métricas da Vercel (Web Analytics): visitas por página, sem cookies e sem dados pessoais -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -49,7 +50,7 @@
       <div class="home-card daily" id="daily-card"></div>
       <div class="home-card home-row">
         <div><b data-i18n="home.together">Com a turma</b><span data-i18n="home.togetherSub">De 2 a 8 jogadores, passando o celular</span></div>
-        <button type="button" class="btn" id="together-btn" data-i18n="btn.play">Jogar</button>
+        <button type="button" class="btn dark" id="together-btn" data-i18n="btn.play">Jogar</button>
       </div>
       <div class="home-card home-row">
         <div><b data-i18n="home.online">Online</b><span data-i18n="home.onlineSub">Cada um no seu celular</span></div>
@@ -306,6 +307,7 @@
   <script src="js/sozinho.js"></script>
   <script src="js/online.js"></script>
   <script src="js/app.js"></script>
+  <script src="../gamezi-efeitos.js"></script>
   <script src="../gamezi-musica.js"></script>
 </body>
 </html>

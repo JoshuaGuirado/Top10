@@ -152,8 +152,8 @@ function renderHome() {
   $("daily-card").innerHTML = `
     <div class="daily-top">
       <b class="daily-name">${escapeHtml(t("daily.name"))}</b>
-      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString(loc))}</span>
-      <button type="button" class="btn ${feito ? "ghost" : "dark"}" id="daily-btn">${escapeHtml(t(feito ? "btn.share" : "btn.play"))}</button>
+      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString(loc, { day: "2-digit", month: "2-digit" }))}</span>
+      <button type="button" class="btn ${feito ? "ghost" : ""}" id="daily-btn">${escapeHtml(t(feito ? "btn.share" : "btn.play"))}</button>
     </div>
     ${semanaHtml()}
     ${feito ? `<p class="daily-status">${escapeHtml(t("daily.done", { a: feito.acertos, b: feito.total }))}${seq > 1 ? ` · ${escapeHtml(t("res.sub", { n: seq }))}` : ""}</p>` : ""}`;

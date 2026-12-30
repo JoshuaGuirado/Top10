@@ -26,6 +26,11 @@ const server = http.createServer((req, res) => {
   const browser = await playwright.chromium.launch(fs.existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {});
   const errors = [];
   const step = (name) => console.log("ok -", name);
+  // Com muitos temas, a tela mostra só o escolhido; o botão "Mudar" abre a lista (e ela fecha depois da escolha).
+  const escolherTema = async (p, caixa, id) => {
+    if (await p.isHidden(`${caixa} [data-tema="${id}"]`)) await p.click(`${caixa} [data-mudar-tema]`);
+    await p.click(`${caixa} [data-tema="${id}"]`);
+  };
   // Resposta certa e errada da rodada da vez, em cada jogo.
   const CERTA = {
     emojizi: "(r) => r.id",
@@ -132,7 +137,7 @@ const server = http.createServer((req, res) => {
     // Tema da partida livre: a partida só traz rodadas do tema escolhido.
     const TEMA = { emojizi: ["comida", "(r) => ejItem(r.id).cat === 'comida'"], contazi: ["romanos", "(r) => /^[IVXLCDM]+$/.test(r.texto)"], memorizi: ["numeros", "(r) => r.tema === 'numeros'"], corzi: ["cor", "(r) => r.tipo === 'cor'"], censurazi: ["comida", "(r) => csCarta(r.id).tema === 'comida'"], fotozi: ["animais", "(r) => r.ids.every((id) => fzFoto(id).tema === 'animais')"] }[jogo];
     await S.click("#res-home");
-    await S.click(`#free-temas [data-tema="${TEMA[0]}"]`);
+    await escolherTema(S, "#free-temas", TEMA[0]);
     assert.equal(await S.getAttribute(`#free-temas [data-tema="${TEMA[0]}"]`, "aria-checked"), "true");
     await S.click("#free-btn");
     for (let i = 0; i < 4; i++) {
@@ -142,7 +147,7 @@ const server = http.createServer((req, res) => {
     }
     if (jogo === "memorizi") assert.equal(await S.locator("#round .pad").count(), 9, "o tema de números tem 9 botões");
     await S.click("#game-quit");
-    await S.click(`#free-temas [data-tema="${await S.evaluate(() => GZ.temas[0].id)}"]`);
+    await escolherTema(S, "#free-temas", await S.evaluate(() => GZ.temas[0].id));
     await S.click("#free-btn");
     await S.evaluate(() => { rodadaDesde -= GZ.segundos(partida.rodadas[0]) * 1000 + 50; });
     await S.waitForSelector("#feedback:not([hidden])");
@@ -169,7 +174,8 @@ const server = http.createServer((req, res) => {
     assert.equal(await A.locator("#lobby-players .gz-face").count(), 2, "skins na sala");
     assert.equal(await B.isHidden("#lobby-start"), true);
     // O anfitrião escolhe o tema da sala; a convidada vê e não muda.
-    await A.click(`#lobby-temas [data-tema="${TEMA[0]}"]`);
+    await escolherTema(A, "#lobby-temas", TEMA[0]);
+    assert.equal(await B.locator("#lobby-temas [data-mudar-tema]").count(), 0, "a convidada não tem o Mudar");
     await B.waitForFunction((x) => document.querySelector(`#lobby-temas [data-tema="${x}"]`).getAttribute("aria-checked") === "true", TEMA[0]);
     assert.equal(await B.isDisabled(`#lobby-temas [data-tema="${TEMA[0]}"]`), true);
     // Corzi e Fotozi: o anfitrião escolhe quantas rodadas.

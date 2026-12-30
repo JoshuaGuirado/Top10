@@ -101,6 +101,7 @@ function csChutar(carta) {
   inp.classList.remove("shake");
   void inp.offsetWidth;
   inp.classList.add("shake");
+  gameziSom.errado();
   csMaisDica(carta);
   inp.focus();
 }

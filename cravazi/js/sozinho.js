@@ -53,8 +53,8 @@ function renderDiarioCard() {
   $("daily-card").innerHTML = `
     <div class="daily-top">
       <b class="daily-name">${escapeHtml(t("daily.name"))}</b>
-      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString(loc))}</span>
-      <button type="button" class="btn ${feito ? "ghost" : "dark"}" id="daily-btn">${escapeHtml(t(feito ? "btn.share" : "btn.play"))}</button>
+      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString(loc, { day: "2-digit", month: "2-digit" }))}</span>
+      <button type="button" class="btn ${feito ? "ghost" : ""}" id="daily-btn">${escapeHtml(t(feito ? "btn.share" : "btn.play"))}</button>
     </div>
     ${semanaHtml()}
     <p class="daily-status">${feito
@@ -163,6 +163,7 @@ function soloChutar(e) {
   if (r.acabou) soloTempoMs += performance.now() - soloPensandoDesde;
   renderSolo();
   animar(r.acabou ? $("solo-end") : $("solo-hint"));
+  efeitoDoChute(dica, $("solo-end"), r.acabou);
   if (dica === "cravou" && navigator.vibrate) navigator.vibrate([40, 40, 80]);
   if (r.acabou) $("solo-next").focus();
   else focarCampo("solo-guess");
@@ -186,8 +187,9 @@ function terminarSolo() {
   store("stats", st);
   const reg = { pontos: solo.pontos, rodadas: solo.rodadas, ms: Math.round(soloTempoMs), max: solo.max };
   if (soloModo === "diario" && !diarios()[soloDia]) store("diario", { ...diarios(), [soloDia]: reg });
-  renderSoloResultado(soloModo === "diario" ? diarios()[soloDia] : reg);
+  const medalha = renderSoloResultado(soloModo === "diario" ? diarios()[soloDia] : reg);
   show("solo-results");
+  gameziEfeitoFim(medalha === 1 ? "chuva" : medalha === 2 ? "festa" : "");
 }
 
 function mostrarSoloSalvo(dia, reg) {
@@ -216,6 +218,7 @@ function renderSoloResultado(reg) {
   }).join("");
   $("leaderboard").hidden = true;
   if (diario) mostrarRanking(soloDia, reg);
+  return gameziMedalha($("solo-res-kicker"), diario ? reg.pontos / max : null);
 }
 
 // Ranking do dia (../gamezi-ranking.js): manda o resultado de hoje uma vez e mostra quem foi melhor.

@@ -81,7 +81,7 @@ function renderHome() {
   $("daily-card").innerHTML = `
     <div class="daily-top">
       <b class="daily-name">${escapeHtml(t("daily.name"))}</b>
-      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString(loc))}</span>
+      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString(loc, { day: "2-digit", month: "2-digit" }))}</span>
       <button type="button" class="btn ${feito ? "ghost" : ""}" id="daily-btn">${escapeHtml(t(feito ? "btn.share" : "btn.play"))}</button>
     </div>
     ${semanaHtml()}
@@ -220,7 +220,24 @@ function renderJogo() {
     const el = $("timeline").querySelector(".event.right, .event.wrong, .event.novo");
     if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
   }
+  if (revelada && chaveRevelada !== reveladaDesenhada) efeitoDaRodada();
   reveladaDesenhada = chaveRevelada;
+}
+
+// Som e confete de quando a resposta aparece (../gamezi-efeitos.js). "Em que ano?" vale de 0 a 10: 8 ou mais é acerto.
+function efeitoDaRodada() {
+  const s = partida;
+  let certo, quase = false, seguidos = 1;
+  if (!s.online && !s.tipo) {
+    certo = !!s.marcas[s.marcas.length - 1];
+    seguidos = s.marcas.length - 1 - s.marcas.lastIndexOf(false);
+  } else {
+    const { pontos } = minhaResposta();
+    certo = tipoDaPartida() === "ano" ? pontos >= 8 : pontos > 0;
+    quase = !certo && pontos > 0;
+  }
+  const el = $("timeline").querySelector(".event.right") || $("game-score");
+  gameziEfeitoRodada(el, { certo, quase, seguidos, neutro: !!s.online && minhaResposta().v === undefined });
 }
 
 // Linha do tempo: o acontecimento da vez no alto e um botão entre cada um da linha (e antes do primeiro e depois do
@@ -372,7 +389,7 @@ function terminar() {
     todos[diaAtual] = { acertos: s.acertos, total: DZ_DIARIO_QTD, marcas: s.marcas, linha: s.linha, ms: Math.round(tempoMs) };
     store("diario", todos);
   }
-  mostrarResultado({ acertos: s.acertos, total, marcas: s.marcas, linha: s.linha, recorde });
+  mostrarResultado({ acertos: s.acertos, total, marcas: s.marcas, linha: s.linha, recorde, agora: true });
 }
 
 function mostrarResultadoSalvo(dia, reg) {
@@ -402,6 +419,8 @@ function mostrarResultado(r) {
     ? (sequenciaDiaria() > 1 ? t("res.sub", { n: sequenciaDiaria() }) : "")
     : r.recorde ? t("res.record") : t("res.best", { n: stats().recorde });
   $("res-share").hidden = !diario;
+  const medalha = gameziMedalha($("res-kicker"), diario ? r.acertos / DZ_DIARIO_QTD : null);
+  if (r.agora) gameziEfeitoFim(r.recorde || medalha === 1 ? "chuva" : medalha === 2 ? "festa" : "");
   $("res-share").onclick = (e) => compartilhar(diaAtual, r, e.currentTarget);
   $("res-again").hidden = diario;
   if (diario) mostrarRanking();
@@ -427,6 +446,8 @@ function mostrarResultadoRodadas(s, recorde) {
   const valor = ano ? s.pontos : s.acertos;
   const rec = stats()[ano ? "recAno" : "recAntes"];
   $("res-kicker").textContent = t("modo." + s.tipo);
+  gameziMedalha($("res-kicker"), null);
+  gameziEfeitoFim(recorde ? "chuva" : "");
   $("res-score").textContent = !ano && valor === 1 ? t("res.antes1") : t(ano ? "res.ano" : "res.antes", { n: valor });
   $("res-sub").textContent = (ano ? t("res.of100") + " · " : "") + (recorde ? t("res.record") : t("res.best", { n: rec }));
   $("res-timeline").innerHTML = s.respostas.map((r, i) => ano

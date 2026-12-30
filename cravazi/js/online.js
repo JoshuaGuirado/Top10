@@ -343,6 +343,8 @@ function receberEstado(estado, forcar = false) {
   // Mostra a dica nova com a mesma animação de quem chutou.
   if (antes && antes.rodada === estado.rodada && estado.atual.chutes.length > antes.atual.chutes.length) {
     animar(czRodadaAcabou(estado) ? $("nailed") : $("hint"));
+    const ultimo = estado.atual.chutes[estado.atual.chutes.length - 1];
+    efeitoDoChute(ultimo.dica, $("nailed"), czRodadaAcabou(estado) && estado.atual.vencedor === null);
     if (estado.atual.vencedor !== null && navigator.vibrate) navigator.vibrate([40, 40, 80]);
   }
   if (souDaVez()) focarCampo("guess");

@@ -71,7 +71,7 @@ function renderDailyCard() {
   el.innerHTML = `
     <div class="daily-top">
       <b class="daily-name">${escapeHtml(t("daily.name"))}</b>
-      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString(loc))}</span>
+      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString(loc, { day: "2-digit", month: "2-digit" }))}</span>
       <button type="button" class="btn ${feito ? "ghost" : ""}" id="daily-btn">${escapeHtml(t(feito ? "daily.see" : "btn.play"))}</button>
     </div>
     ${semanaHtml()}

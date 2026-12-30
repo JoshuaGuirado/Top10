@@ -156,9 +156,10 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 
 // Como jogar: botão "?" no topo, link no rodapé e endereço #como-jogar (usado pelas páginas de termos).
-// Abre sozinho na primeira visita de quem ainda não jogou, menos quando chega por link de sala.
+// Não abre sozinho: na primeira visita, uma bolinha vermelha no "?" mostra onde está (some depois de abrir ou de jogar).
 function openHelp() {
   store("ajuda", true);
+  $("help-btn").classList.remove("novo");
   const d = $("help-dialog");
   if (!d.open) d.showModal();
   d.querySelector(".help-scroll").scrollTop = 0;
@@ -191,8 +192,7 @@ function maybeOpenHelp() {
     history.replaceState(null, "", location.pathname + location.search);
     return openHelp();
   }
-  const fromRoom = new URLSearchParams(location.search).has("sala") || store("sala");
-  if (!store("ajuda") && !store("stats") && !fromRoom && document.body.dataset.screen === "home") openHelp();
+  $("help-btn").classList.toggle("novo", !store("ajuda") && !store("stats"));
 }
 
 // Configurações (idioma, tema e som) ficam numa janela, para o topo ter só três ícones.

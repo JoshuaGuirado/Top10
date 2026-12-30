@@ -34,6 +34,13 @@ const server = http.createServer((req, res) => {
     return p;
   };
   const step = (name) => console.log("ok -", name);
+  // Quem começa é sorteado a cada partida; aqui o sorteio cai sempre no anfitrião, para o teste saber de quem é a vez.
+  const comecar = async (p) => {
+    await p.evaluate(() => { window.sorteioDeVerdade = Math.random; Math.random = () => 0; });
+    await p.click("#lobby-start");
+    await p.waitForSelector("#screen-game:not([hidden])");
+    await p.evaluate(() => { Math.random = window.sorteioDeVerdade; });
+  };
   const screen = (p) => p.evaluate(() => document.body.dataset.screen);
   const db = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("__fakedb") || "{}"));
 
@@ -71,7 +78,7 @@ const server = http.createServer((req, res) => {
   assert.equal(await B.isDisabled('#lobby-rounds [data-r="5"]'), true, "só o anfitrião muda as rodadas");
   step("convidada entra pelo link de convite com a própria skin");
 
-  await A.click("#lobby-start");
+  await comecar(A);
   await A.waitForSelector("#screen-game:not([hidden])");
   await B.waitForSelector("#screen-game:not([hidden])");
   assert.equal(await A.textContent("#round"), "Rodada 1 de 5");
@@ -180,7 +187,7 @@ const server = http.createServer((req, res) => {
   await B.evaluate(() => localStorage.removeItem("cz:sala"));
   await B.goto(`${base}?sala=${code}`);
   await A.waitForFunction(() => document.querySelectorAll("#lobby-players .lobby-player").length === 2);
-  await A.click("#lobby-start");
+  await comecar(A);
   await B.waitForSelector("#screen-game:not([hidden])");
   await A.evaluate(() => localStorage.removeItem("cz:sala"));
   await A.click("#game-quit");

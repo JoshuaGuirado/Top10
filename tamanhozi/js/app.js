@@ -86,7 +86,7 @@ function renderHome() {
   $("daily-card").innerHTML = `
     <div class="daily-top">
       <b class="daily-name">${escapeHtml(t("daily.name"))}</b>
-      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString(loc))}</span>
+      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString(loc, { day: "2-digit", month: "2-digit" }))}</span>
       <button type="button" class="btn ${feito ? "ghost" : ""}" id="daily-btn">${escapeHtml(t(feito ? "btn.share" : "btn.play"))}</button>
     </div>
     ${semanaHtml()}
@@ -298,7 +298,24 @@ function renderJogo() {
   $("players").hidden = !online;
   if (online && typeof renderJogadoresOnline === "function") renderJogadoresOnline();
   if (fim) renderRevelacao();
+  if (fim && rodadaComEfeito !== s.atual) efeitoDaRodada();
+  rodadaComEfeito = fim ? s.atual : -1;
   desenhar();
+}
+
+// Som e confete de quando o tamanho certo aparece (../gamezi-efeitos.js): 85 pontos ou mais é acerto, 50 é quase.
+let rodadaComEfeito = -1;
+function efeitoDaRodada() {
+  const s = partida;
+  const el = $("reveal").querySelector(".reveal-pts");
+  if (s.online) {
+    const ganhei = s.ganhadores.includes(meuId());
+    return gameziEfeitoRodada(el, { certo: ganhei, neutro: !ganhei });
+  }
+  const { pontos } = s.respostas[s.atual];
+  let seguidos = 0;
+  for (let i = s.atual; i >= 0 && s.respostas[i].pontos >= 85; i--) seguidos += 1;
+  gameziEfeitoRodada(el, { certo: pontos >= 85, quase: pontos >= 50, seguidos });
 }
 
 function renderRevelacao() {
@@ -465,7 +482,7 @@ function terminar() {
   store("stats", st);
   const reg = { acertos: s.pontos, rodadas: s.rodadas.map((r, i) => ({ ref: r.ref, alvo: r.alvo, pontos: s.respostas[i].pontos })), ms: Math.round(tempoMs) };
   if (modo === "diario" && !diarios()[diaAtual]) store("diario", { ...diarios(), [diaAtual]: reg });
-  mostrarResultado(modo === "diario" ? diarios()[diaAtual] : reg, recorde);
+  mostrarResultado(modo === "diario" ? diarios()[diaAtual] : reg, recorde, true);
 }
 
 function mostrarResultadoSalvo(dia, reg) {
@@ -474,11 +491,16 @@ function mostrarResultadoSalvo(dia, reg) {
   mostrarResultado(reg, false);
 }
 
-function mostrarResultado(reg, recorde) {
+// agora: a partida acabou de acabar (os pontos sobem e tem festa); sem ele, é um resultado salvo.
+function mostrarResultado(reg, recorde, agora = false) {
   show("results");
   const diario = modo === "diario";
   $("res-kicker").textContent = diario ? t("daily.kicker", { n: diaAtual }) : t("cat." + categoria);
-  $("res-score").textContent = t("res.title", { n: num(reg.acertos) });
+  const pontos = (n) => t("res.title", { n: num(n) });
+  if (agora) gameziSubirPontos($("res-score"), reg.acertos, pontos);
+  else gameziPontosFixos($("res-score"), pontos(reg.acertos));
+  const medalha = gameziMedalha($("res-kicker"), diario ? reg.acertos / 1000 : null);
+  if (agora) gameziEfeitoFim(recorde || medalha === 1 ? "chuva" : medalha === 2 ? "festa" : "");
   $("res-sub").textContent = t("res.of") + (diario
     ? (sequenciaDiaria() > 1 ? " · " + t("res.sub", { n: sequenciaDiaria() }) : "")
     : " · " + (recorde ? t("res.record") : t("res.best", { n: num(stats().recorde) })));

@@ -280,3 +280,6 @@ body[data-screen]:not([data-screen="home"]) .gamezi-back { display: none; }
 .ranking li .gz-face { width: 28px; height: 28px; }
 .skin-mini { flex: none; border: 2px solid var(--line); background: var(--bg); border-radius: 50%; padding: 0; line-height: 0; cursor: pointer; }
 .skin-mini:hover { border-color: var(--fg); }
+
+/* celular: a bolinha de cada rodada sai (o "Rodada 1/10" já diz) e o nome do desafio cabe */
+@media (max-width: 480px) { #game-dots { display: none; } }

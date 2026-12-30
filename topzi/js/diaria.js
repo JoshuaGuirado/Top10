@@ -180,7 +180,7 @@ function renderDailyCard() {
     <div class="daily-tabs" role="tablist">${DAILY_SIZES.map((n) => `<button type="button" role="tab" class="daily-tab" data-tam="${n}" aria-selected="${n === size}">Top ${n}</button>`).join("")}</div>
     <div class="daily-top">
       <b class="daily-name">${escapeHtml(nome)}</b>
-      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString(loc))}</span>
+      <span class="daily-date">${escapeHtml(new Date().toLocaleDateString(loc, { day: "2-digit", month: "2-digit" }))}</span>
       <button type="button" class="btn ${res ? "ghost" : ""}" id="daily-btn">${escapeHtml(t(res ? "btn.share" : "btn.play"))}</button>
     </div>
     ${weekHtml(new Date(), 0, size)}

@@ -14,6 +14,7 @@ var GAMEZI_RANKING_TEXTOS = {
   carregando: ["Carregando o ranking…", "Loading the ranking…", "Cargando el ranking…"],
   vazio: ["Ninguém jogou ainda hoje. Seja o primeiro!", "Nobody has played today yet. Be the first!", "Nadie ha jugado hoy todavía. ¡Sé el primero!"],
   posicao: ["Você ficou em {pos}º de {total} hoje", "You placed #{pos} of {total} today", "Quedaste {pos}.º de {total} hoy"],
+  melhor: ["Melhor que {n}% de quem jogou", "Better than {n}% of players", "Mejor que el {n}% de quienes jugaron"],
   curta: ["{pos}º de {total}", "#{pos} of {total}", "{pos}.º de {total}"],
   voce: ["você", "you", "tú"],
   desempate: ["Empate em pontos: na frente quem levou menos tempo.", "Tied on points: the faster player goes first.", "Empate en puntos: adelante quien tardó menos."],
@@ -186,6 +187,13 @@ function gameziRankingLinhas(linhas, l) {
   }).join("");
 }
 
+// Parte de quem jogou que ficou atrás, em % — só com 5 pessoas ou mais e da metade para cima (senão, null).
+function gameziMelhorQue(eu) {
+  if (!eu || eu.total < 5) return null;
+  var n = Math.floor((100 * (eu.total - eu.posicao)) / eu.total);
+  return n >= 50 ? n : null;
+}
+
 // Desenha o ranking do dia em box. cliente: Promise do cliente do Supabase. Devolve a Promise do resultado
 // (ou null, se não deu para carregar: aí o box some, como antes).
 function gameziRankingDesenhar(box, cliente, jogo, dia, l) {
@@ -198,6 +206,7 @@ function gameziRankingDesenhar(box, cliente, jogo, dia, l) {
   }).then(function (res) {
     box.innerHTML = titulo +
       (res.eu ? '<p class="lb-pos">' + gameziEsc(gameziRankingTexto("posicao", l, { pos: res.eu.posicao, total: res.eu.total })) + "</p>" : "") +
+      (gameziMelhorQue(res.eu) ? '<p class="small muted lb-note">' + gameziEsc(gameziRankingTexto("melhor", l, { n: gameziMelhorQue(res.eu) })) + "</p>" : "") +
       (res.linhas.length
         ? gameziRankingLinhas(res.linhas, l) + '<p class="small muted lb-note">' + gameziEsc(gameziRankingTexto("desempate", l)) + "</p>"
         : '<p class="small muted">' + gameziEsc(gameziRankingTexto("vazio", l)) + "</p>");

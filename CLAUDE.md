@@ -129,6 +129,18 @@
   tela já abrir escura. Camada preta por cima de tudo (sem pegar o toque) e filtro nas janelas abertas; linha "Brilho" de
   10 a 100 nas Configurações, igual à do volume (o dono quis escurecer mais que o mínimo do aparelho). Valor em `gz:brilho`.
   Jogo novo: carregar `../gamezi-brilho.js` no `<head>`.
+- Visual comum: `gamezi-visual.css` (raiz), carregado DEPOIS do `style.css` em todos os jogos e no portal. Tem a cor de cada jogo
+  (`<html data-cor="jogo">` e o cartão do portal; só atrás do símbolo e no confete — botão e Z seguem vermelhos, ver `brand.html`), o
+  início em duas colunas no computador, a medalha e nada de letra abaixo de 12 px. No início de cada jogo, o "Jogar" do desafio do dia é
+  vermelho e os outros são pretos (`btn dark`); a exceção é o "Contra o relógio" do Maiorzi. A data do cartão do dia vai sem o ano.
+- Sons e festa: `gamezi-efeitos.js` (raiz) nos jogos que não tinham (Datazi, Cravazi, Tamanhozi e os do kit): `gameziSom`,
+  `gameziConfete`, `gameziEfeitoRodada`, `gameziEfeitoFim`, `gameziSubirPontos` e `gameziMedalha` (85/65/45% dos pontos do dia; 1ª vermelha,
+  2ª preta, 3ª contorno). Põe a linha "Som" nas Configurações (chave `tt:sound`, a mesma do Topzi, Patozi e Maiorzi, que têm os próprios
+  sons). Resultado salvo reaberto não toca nem solta confete. Jogo novo: os dois arquivos, `data-cor` e a cor (o `tests/visual.test.js` acusa).
+- Ranking do dia: "Melhor que X% de quem jogou" (`gameziMelhorQue`) só aparece com 5 pessoas ou mais e da metade para cima.
+- Jogos do kit com mais de 4 temas mostram só o escolhido e o botão "Mudar" (`chipsTemas`), para o Online não sair da tela.
+- O "Como jogar" do Topzi não abre sozinho na primeira visita: tem uma bolinha vermelha no "?".
+- Testes online: quem começa é sorteado, então o teste usa `comecar(p)`, que faz o sorteio cair no anfitrião.
 - Skin única do Gamezi (`gamezi-skins.js`, raiz): a mesma em todos os jogos, menos no Patozi (lá é o guarda-roupa do pato).
   Fica em `gz:skin` ({ presetId, avatar }); `gameziMinhaSkin()` lê (na 1ª vez aproveita a do Topzi ou do Cravazi) e
   `gameziGuardarSkin()` grava. A janela tem as prontas e o editor "Criar a minha"; a conta (`conta.html`) mostra e troca a skin

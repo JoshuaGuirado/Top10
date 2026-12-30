@@ -230,6 +230,9 @@ function csMesaTique() {
 function csMesaMarcarAgora(r) {
   if (!csMesa || document.body.dataset.screen !== "mesa-jogo") return;
   csMesaMarcar(csMesa, r);
+  if (r === "acertou") gameziSom.certo(1);
+  else if (r === "proibida") gameziSom.errado();
+  else gameziSom.neutro();
   if (r === "proibida" && navigator.vibrate) navigator.vibrate(200);
   csMesaCarta();
   const c = document.querySelector(".mesa-carta");
@@ -241,6 +244,7 @@ function csMesaMarcarAgora(r) {
 function csMesaAcabouTempo() {
   clearInterval(csMesaTimer);
   if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+  gameziSom.fim();
   const feitas = csMesa.feitas.slice();
   const time = csMesa.times[csMesa.vez].nome;
   const pts = feitas.reduce((n, f) => n + (f.r === "acertou" ? 1 : f.r === "proibida" ? -1 : 0), 0);

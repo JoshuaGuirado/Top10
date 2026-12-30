@@ -36,6 +36,13 @@ const server = http.createServer((req, res) => {
     return p;
   };
   const step = (name) => console.log("ok -", name);
+  // Quem começa é sorteado a cada partida; aqui o sorteio cai sempre no anfitrião, para o teste saber de quem é a vez.
+  const comecar = async (p) => {
+    await p.evaluate(() => { window.sorteioDeVerdade = Math.random; Math.random = () => 0; });
+    await p.click("#lobby-start");
+    await p.waitForSelector("#screen-game:not([hidden])");
+    await p.evaluate(() => { Math.random = window.sorteioDeVerdade; });
+  };
   const guess = async (p, text) => { await p.fill("#guess", text); await p.press("#guess", "Enter"); await p.waitForTimeout(1300); };
 
   const A = await page();
@@ -69,7 +76,7 @@ const server = http.createServer((req, res) => {
   await B.waitForFunction((t) => document.querySelector("#lobby-settings").textContent.includes(t), suggested, { timeout: 5000 });
   step("convidada sugere uma lista e o anfitrião usa a sugestão");
 
-  await A.click("#lobby-start");
+  await comecar(A);
   await B.waitForSelector("#screen-game:not([hidden])", { timeout: 5000 });
   await A.waitForTimeout(400);
   assert.equal(await B.textContent("#game-title"), suggested);
@@ -116,7 +123,7 @@ const server = http.createServer((req, res) => {
   await A.click("#lobby-modes .chip:nth-child(4)");
   await A.click("#lobby-random");
   await A.waitForTimeout(300);
-  await A.click("#lobby-start");
+  await comecar(A);
   await B.waitForSelector("#screen-game:not([hidden])", { timeout: 5000 });
   await A.waitForTimeout(400);
   // Equipe contra a lista: quem está na vez (sorteado) erra, e quem estiver na vez depois troca uma vida por uma dica.
@@ -158,7 +165,7 @@ const server = http.createServer((req, res) => {
   await D.waitForFunction(() => document.querySelectorAll(".lobby-player").length === 2, null, { timeout: 5000 });
   await D.click("#lobby-random");
   await D.waitForTimeout(300);
-  await D.click("#lobby-start");
+  await comecar(D);
   await E.waitForSelector("#screen-game:not([hidden])", { timeout: 5000 });
   const dItems = await D.evaluate(() => game.list.items.map((x) => x.split("|")[0]));
   await guess(D, dItems[0]);
@@ -220,6 +227,8 @@ const server = http.createServer((req, res) => {
   await C.click("#daily-btn");
   await C.waitForSelector("#screen-game:not([hidden])");
   for (let i = 0; i < 3; i++) await guess(C, "palpiteerrado" + i);
+  assert.equal(await C.isVisible("#screen-game"), true, "o desafio do dia não tem vidas: errar 3 vezes não acaba");
+  await C.click("#end-btn");
   await C.waitForSelector("#screen-results:not([hidden])", { timeout: 8000 });
   await C.waitForSelector("#daily-ranking .lb-pos", { timeout: 5000 });
   assert.match(await C.textContent("#daily-ranking .lb-pos"), /1º de 1/);
