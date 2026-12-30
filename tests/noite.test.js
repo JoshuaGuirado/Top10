@@ -71,3 +71,28 @@ test("tempo: o anfitrião espera mais que o jogo; a noite de 5 jogos fica entre 
   for (const j of js("NT_IDS")) assert.ok(js(`ntSegundos({ jogo: "${j}", k: 0 })`) > js(`NT_JOGOS.${j}.limite + NT_ABERTURA_MS / 1000 + 5`), j);
   for (let i = 0; i < 20; i++) { const m = js("ntMinutos(ntSortear(), 3)"); assert.ok(m >= 4 && m <= 20, String(m)); }
 });
+
+test("times: quem escolheu fica, quem chega vai para o menor, e o sorteio divide por igual", () => {
+  assert.deepEqual(js('ntDividir(["a", "b", "c", "d"], { a: 1, b: 1 })'), { a: 1, b: 1, c: 0, d: 0 });
+  assert.deepEqual(js('ntDividir(["a", "b", "c"], null)'), { a: 0, b: 1, c: 0 });
+  assert.deepEqual(js('ntDividir(["a", "b"], { a: 7, x: 0, b: "1" })'), { a: 0, b: 1 }, "valor estranho não conta");
+  const grandes = new Set(), daAna = new Set();
+  for (let i = 0; i < 60; i++) {
+    const t = js('ntSortearTimes(["ana", "b", "c", "d", "e"])'), n = Object.values(t).filter((x) => x === 1).length;
+    assert.ok(n === 2 || n === 3);
+    grandes.add(n);
+    daAna.add(t.ana);
+  }
+  assert.equal(grandes.size, 2, "o time maior também é sorteado");
+  assert.equal(daAna.size, 2);
+});
+
+test("pontos dos times: soma pura com times iguais; o menor, ou com alguém que caiu, é compensado", () => {
+  const s = (n) => `{ jogadores: "abcde".slice(0, ${n}).split("").map((id) => ({ id })), times: { a: 0, b: 1, c: 0, d: 1, e: 0 } }`;
+  assert.deepEqual(js(`ntPontosDosTimes(${s(4)}, { ganhos: { a: 90, b: 50, c: 30, d: 0 } })`), [120, 50], "2 × 2: soma");
+  assert.deepEqual(js(`ntPontosDosTimes(${s(5)}, { ganhos: { a: 60, c: 60, e: 60, b: 60, d: 60 } })`), [180, 180], "3 × 2 jogando igual: empata");
+  assert.deepEqual(js(`ntPontosDosTimes(${s(4)}, { ganhos: { a: 80, b: 80, d: 80 }, fora: ["c"] })`), [160, 160], "c caiu: não pesa contra o time");
+  assert.deepEqual(js(`ntPontosDosTimes(${s(4)}, { ganhos: { a: 80, b: 80, d: 80 } })`), [80, 160], "c estava lá e não respondeu: vale 0");
+  assert.deepEqual(js(`ntPontosDosTimes(${s(2)}, { ganhos: { b: 40 }, fora: ["a"] })`), [0, 40], "time sem ninguém: 0");
+  assert.deepEqual([[3, 1], [1, 3], [2, 2]].map((p) => js(`ntTimeQueGanhou(${JSON.stringify(p)})`)), [0, 1, null]);
+});

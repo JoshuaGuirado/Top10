@@ -140,3 +140,15 @@ test("a página está no modo offline, no portal e no ranking", () => {
   assert.ok(ler("index.html").includes('id="dia-card"'));
   assert.ok(ler("ranking.html").includes('id: "gamezi", pasta: "dia"'));
 });
+
+test("Maiorzi: a comparação é sempre apertada, na mesma unidade (prédio em metros × atleta em centímetros não vale)", () => {
+  const largas = abrirJogo("maisoumenozi")(`(() => {
+    const ruins = [];
+    for (let d = MM_CIRCUITO_DESDE; d < MM_CIRCUITO_DESDE + 700; d++) {
+      const v = mmValores(mmCircuito(d));
+      if (v[0] === v[1] || Math.max(...v) > 1.5 * Math.min(...v)) ruins.push(d);
+    }
+    return ruins;
+  })()`);
+  assert.deepEqual(largas, []);
+});

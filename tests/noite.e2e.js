@@ -133,7 +133,7 @@ const LARGURA = Number(process.env.LARGURA) || 390;
     for (const p of [A, B]) await p.waitForFunction(() => partida.fase === "revelado" && document.body.dataset.fase === "revelado");
     const d = await estado(A), ids = Object.keys(d.pts), outro = ids.find((id) => id !== d.eu);
     const fez = d.pts[d.eu] - total.a, fezB = d.pts[outro] - total.b;
-    if (esperado !== null) assert.equal(fez, esperado * vezes, jogo + ": pontos");
+    if (esperado !== null) assert.equal(fez, esperado * vezes, `${jogo} #${e.r.n}: pontos (${fez} × ${fezB})`);
     else assert.ok(fez >= 0 && fez <= 100 * vezes, jogo + ": pontos possíveis");
     if (jogo !== "tamanhozi") assert.ok(fez > 0 && fezB === 0, `${jogo}: ${fez} × ${fezB}`);
     total.a = d.pts[d.eu];

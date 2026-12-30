@@ -465,7 +465,7 @@ function mmCircuito(dia) {
     const proxima = mmGerador(MM_ITENS.slice(0, pool.itens).map((i) => i.id).filter((id) => !fora.has(id)), mmRng(d * 7919 + 2041));
     let r = proxima();
     for (let i = 0; i < 80; i++) {
-      const [menor, maior] = [mmItem(r.a).valor, mmItem(r.b).valor].sort((x, y) => x - y);
+      const [menor, maior] = mmValores(r).sort((x, y) => x - y); // na mesma unidade (há temas em m e em cm)
       if (menor > 0 && maior <= menor * 1.5) break;
       r = proxima();
     }

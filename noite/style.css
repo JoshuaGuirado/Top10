@@ -19,6 +19,34 @@ body[data-screen="online"]:not([data-screen="home"]) .topbar .gamezi-back { disp
 /* "Começar" sempre à vista, mesmo com a lista de jogos comprida */
 #screen-lobby > .actions { position: sticky; bottom: 0; z-index: 3; margin: 0 -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1.5px solid var(--line); }
 
+/* em times: vermelho e azul (sempre com o nome do time junto, nunca só a cor) */
+.t0 { --time: var(--accent); --no-time: var(--on-accent); }
+.t1 { --time: #2F66D0; --no-time: #fff; }
+#nt-equipes { margin-bottom: 12px; }
+#nt-equipes .chips { margin-top: 0; }
+.nt-topo .chip[hidden] { display: none; }
+.nt-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.nt-coluna { min-width: 0; display: grid; align-content: start; gap: 6px; padding: 8px; border-radius: var(--r-sm); background: var(--bg); border-top: 5px solid var(--time); }
+.nt-coluna > b { font-stretch: 75%; font-weight: 800; font-size: 1.1rem; }
+.nt-coluna button { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 40px; padding: 4px 8px; border: 0; border-radius: 999px; background: var(--surface); color: var(--fg); font-weight: 700; font-size: .85rem; text-align: left; }
+.nt-coluna button:disabled { cursor: default; opacity: 1; }
+.nt-coluna button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-coluna button i { font-style: normal; font-size: 1.2rem; color: var(--muted); }
+.nt-coluna .gz-face { width: 26px; height: 26px; flex: none; }
+#nt-times-dica { margin: 10px 0 0; }
+.nt-voce { padding: 6px 16px; border-radius: 999px; background: var(--time); color: var(--no-time); font-weight: 800; }
+.nt-times { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 16px 0; }
+.nt-times[hidden], body[data-fase="jogando"] .nt-times { display: none; }
+.nt-times > div { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 12px; border-radius: var(--r-sm); background: var(--time); color: var(--no-time); }
+.nt-times b { font-size: .85rem; line-height: 1.1; }
+.nt-times span { font-stretch: 75%; font-weight: 800; font-size: 1.4rem; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nt-times small { font-size: .8rem; }
+.player:is(.t0, .t1)::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--time); box-shadow: 0 0 0 1.5px #fff; flex: none; }
+.ranking .nt-time { background: var(--time); color: var(--no-time); }
+.ranking .nt-time.first { box-shadow: inset 0 0 0 3px var(--fg); }
+.ranking .nt-time > span { color: inherit; }
+.ranking .nt-do-time { margin-left: 18px; border-left: 4px solid var(--time); }
+
 /* a rodada: a tela inteira é do jogo; embaixo, só depois de responder, quem já foi e o placar */
 body[data-screen="game"] { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 body[data-screen="game"] .topbar { width: 100%; padding-top: 8px; padding-bottom: 4px; }

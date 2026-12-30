@@ -13,7 +13,10 @@
 //   soOnline (opcional): true → não tem desafio do dia nem partida livre: a primeira tela já é a de criar ou entrar na sala
 //   (a Noite de jogos, em noite/, que também usa estes: marca: o logo de brand/, se não for o id; quantiaPadrao;
 //   sala: { html, padrao(), desenhar(anfitriao) } → um cartão a mais na sala, com o que ele guarda em settings (mudarSala);
-//   online recebe também o settings da sala; titulo(rodada); aoMostrar(tela); listaFinal(partida) e textoFinal(partida));
+//   online recebe também o settings da sala; titulo(rodada); aoMostrar(tela); listaFinal(partida) e textoFinal(partida);
+//   aoComecar(partida, settings) e aoRevelar(partida, idsPresentes), só no anfitrião; classeJogador(id); fim(partida) →
+//   { titulo, sub, venci, placar } no lugar do vencedor de sempre; em sala, falta(): por que ainda não dá para começar, e
+//   pedido(dados): o que um convidado pediu ao anfitrião com enviar("pedido", dados));
 //   extra (opcional): { card, telas, ligar(), idioma() } → um cartão a mais no início e telas próprias (o "Na mesa" do Censurazi);
 //   desenhar(el, rodada, e): desenha a rodada em el. e = { fase: "jogando" | "enviado" | "revelado", nova, v, res, responder }.
 //   Com e.nova falso a rodada já está desenhada nessa fase (o jogo pode só sair, para não reiniciar animações).
@@ -1153,6 +1156,7 @@ function talvezRevelar() {
   const alguem = Object.keys(partida.respostas).length > 0;
   if ((alguem && gzOnlineTodos(partida, idsPresentes())) || tempoAcabou) {
     gzOnlineRevelar(partida, GZ.avaliar);
+    if (GZ.aoRevelar) GZ.aoRevelar(partida, idsPresentes());
     onlineTransmitir();
     if (document.body.dataset.screen === "game") renderJogo();
   }
@@ -1185,6 +1189,7 @@ function conectarCanal(codigo) {
   canal
     .on("presence", { event: "sync" }, presencaMudou)
     .on("broadcast", { event: "estado" }, ({ payload }) => receberEstado(payload.estado))
+    .on("broadcast", { event: "pedido" }, ({ payload }) => isHost() && GZ.sala && GZ.sala.pedido && GZ.sala.pedido(payload || {}))
     .on("broadcast", { event: "acao" }, ({ payload }) => receberAcao(payload))
     .on("broadcast", { event: "sala" }, () => atualizarSala().then(() => document.body.dataset.screen === "lobby" && renderSala()))
     .on("broadcast", { event: "voltar" }, () => atualizarSala().then(() => sala && mostrarSala()))
@@ -1307,7 +1312,7 @@ function renderJogadoresOnline() {
     if (!fim) nota = j.resp ? "✓ " + t("on.answered") : t("on.thinking");
     else if (!j.resp) nota = t("on.missed");
     else nota = j.ganho ? "+" + j.ganho : t("on.wrong");
-    const cls = ["player", fim && j.ganho ? "ganhou" : "", !fim && j.resp ? "ok" : "", onlinePresente(j.id) ? "" : "away"].filter(Boolean).join(" ");
+    const cls = ["player", fim && j.ganho ? "ganhou" : "", !fim && j.resp ? "ok" : "", onlinePresente(j.id) ? "" : "away", GZ.classeJogador ? GZ.classeJogador(j.id) : ""].filter(Boolean).join(" ");
     return `<span class="${cls}">${gameziBoneco(j.skin || skinDe(j.id))}${escapeHtml(j.nome)}${j.id === meuId() ? " (" + escapeHtml(t("lobby.you")) + ")" : ""} <small>${escapeHtml(nota)}</small><span class="pts">${j.pontos}</span></span>`;
   }).join("");
 }
@@ -1345,9 +1350,10 @@ function renderSala() {
   if (GZ.sala) GZ.sala.desenhar(host);
   const dono = salaJogadores.find((p) => p.user_id === sala.host_id);
   $("lobby-start").hidden = !host;
-  $("lobby-start").disabled = salaJogadores.length < 2;
+  const falta = salaJogadores.length >= 2 && GZ.sala && GZ.sala.falta ? GZ.sala.falta() : "";
+  $("lobby-start").disabled = salaJogadores.length < 2 || !!falta;
   $("lobby-status").textContent = host
-    ? t(salaJogadores.length < 2 ? "lobby.needTwo" : "lobby.ready")
+    ? falta || t(salaJogadores.length < 2 ? "lobby.needTwo" : "lobby.ready")
     : t("lobby.waitHost", { nome: dono ? dono.nick : "?" });
 }
 
@@ -1395,12 +1401,13 @@ async function tirarDaSala(uid) {
 async function comecarOnline() {
   if (!isHost()) return;
   await atualizarSala();
-  if (salaJogadores.length < 2) return renderSala();
+  if (salaJogadores.length < 2 || (GZ.sala && GZ.sala.falta && GZ.sala.falta())) return renderSala();
   modo = "online";
   partidaRegistrada = false;
   partidaContada = false;
   partida = gzNovaOnline({ jogadores: salaJogadores.map((p) => ({ id: p.user_id, nome: p.nick, skin: p.user_id === me.id ? gameziMinhaSkin() : gameziSkinValida(p.skin) })), rodadas: GZ.online(salaTema(), salaQtd(), sala.settings || {}) });
   partida.tema = salaTema();
+  if (GZ.aoComecar) GZ.aoComecar(partida, sala.settings || {});
   chaveDesenhada = "";
   chaveDoEfeito = "";
   rodadaDesde = performance.now();
@@ -1423,15 +1430,16 @@ function terminarOnline() {
   const placar = gzPlacar(s);
   const venc = placar.filter((j) => j.pos === 1);
   gameziMedalha($("res-kicker"), null);
-  gameziEfeitoFim(me && venc.some((j) => j.id === me.id) ? "chuva" : "");
+  const fim = GZ.fim ? GZ.fim(s) : null;
+  gameziEfeitoFim(fim ? (fim.venci ? "chuva" : "") : me && venc.some((j) => j.id === me.id) ? "chuva" : "");
   $("res-kicker").textContent = t("game.online") + (GZ.temas ? " · " + nomeTema(s.tema) : "");
-  gameziPontosFixos($("res-score"), venc.length === 1 ? t("res.won", { nome: venc[0].nome }) : t("res.tie"));
-  $("res-sub").textContent = venc[0] ? t("res.pts", { n: fmt(venc[0].pontos) }) : "";
+  gameziPontosFixos($("res-score"), fim ? fim.titulo : venc.length === 1 ? t("res.won", { nome: venc[0].nome }) : t("res.tie"));
+  $("res-sub").textContent = fim ? fim.sub : venc[0] ? t("res.pts", { n: fmt(venc[0].pontos) }) : "";
   $("res-again").textContent = t("res.backRoom");
   $("res-again").onclick = () => voltarParaSala().catch(onlineErro);
   $("res-home").onclick = sairDaSala;
   $("res-ranking").hidden = false;
-  $("res-ranking").innerHTML = placar.map((j) =>
+  $("res-ranking").innerHTML = fim ? fim.placar : placar.map((j) =>
     `<li class="${j.pos === 1 ? "first" : ""}"><span class="pos">${j.pos}º</span>${gameziBoneco(j.skin || skinDe(j.id))}<b>${escapeHtml(j.nome)}</b><span>${escapeHtml(t("res.pts", { n: fmt(j.pontos) }))}</span></li>`).join("");
   if (GZ.textoFinal) {
     $("res-share").hidden = false;

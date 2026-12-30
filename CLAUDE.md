@@ -64,6 +64,9 @@
   conta nas ligas nem no recorde dos jogos. Nomes, pedidos e símbolos dos jogos (dia e noite): `dia/js/jogos.js`. No portal, os cartões do Gamezi do
   dia e da Noite ficam lado a lado (`.dia-par`), para a grade caber no celular. Jogo novo do Gamezi: pôr em `NT_JOGOS`, `GD_NOMES`, `GD_PEDIDO` e em
   `tests/jogar-rodada.js`. Teste: `tests/noite.e2e.js` (as 12 rodadas em duas abas).
+  Em times (`settings.emTimes` e `settings.times` na sala; `s.times` na partida): dois times, Vermelho e Azul. Quem guarda é o anfitrião; o convidado
+  pede a troca pelo evento `pedido` do canal, então não precisa de coluna no banco. Conta em `ntPontosDosTimes`: média de quem está jogando × o
+  tamanho do time maior (times iguais: soma pura; quem caiu, `h.fora`, não pesa). Teste: `tests/noite-times.e2e.js` (três abas).
 - Desafio do dia sem repetir: `gamezi-sorteio.js` (raiz; Datazi, Cravazi, Patozi, Emojizi, Censurazi e Fotozi), a partir de 31/12/2026: um item só
   volta depois que todos saíram. Vale para a linha do `*_DIARIO_POOLS` com `semRepetir: true`; **toda linha nova desses jogos
   leva `semRepetir: true`** (sem isso, volta o sorteio antigo). `tests/sorteio.test.js` fixa os dias que já passaram.

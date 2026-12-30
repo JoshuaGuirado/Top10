@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const kit = (v) => async (f, erra) => { await f.evaluate(`responderAgora(${erra ? "null" : `(${v})(rodadaDaVez())`})`); return erra ? 0 : null; };
 const JOGAR = {
   maisoumenozi: async (f, erra) => {
-    const mais = await f.evaluate(() => { const r = partida.rodadas[0]; return mmItem(r.b).valor > mmItem(r.a).valor; });
+    const mais = await f.evaluate(() => { const [a, b] = mmValores(partida.rodadas[0]); return b > a; }); // na mesma unidade
     await f.click(mais !== !!erra ? "#btn-up" : "#btn-down");
     return erra ? 0 : 100;
   },
