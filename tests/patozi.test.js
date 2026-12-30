@@ -17,7 +17,7 @@ function carregar(...arquivos) {
   return (expr) => vm.runInContext(expr, ctx);
 }
 
-const r = carregar(...DADOS, "js/jogo.js");
+const r = carregar(...DADOS, "../gamezi-sorteio.js", "js/jogo.js");
 
 test("os scripts da página existem e estão no modo offline", () => {
   const sw = fs.readFileSync(path.join(SITE, "sw.js"), "utf8");

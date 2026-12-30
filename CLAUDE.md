@@ -46,6 +46,16 @@
   Número que muda com o tempo leva a data na pergunta ("até 2022").
 - Mudou carta do Patozi (nova ou resposta)? Rode `node supabase/gerar-respostas.js` e mande o `supabase/patozi-respostas.sql`
   para rodar no Supabase: o banco calcula os pontos do Pato do dia com essas respostas (o `tests/patozi.test.js` acusa).
+- Desafio do dia sem repetir: `gamezi-sorteio.js` (raiz; Datazi, Cravazi, Patozi, Emojizi, Censurazi e Fotozi), a partir de 31/12/2026: um item só
+  volta depois que todos saíram. Vale para a linha do `*_DIARIO_POOLS` com `semRepetir: true`; **toda linha nova desses jogos
+  leva `semRepetir: true`** (sem isso, volta o sorteio antigo). `tests/sorteio.test.js` fixa os dias que já passaram.
+- Progresso na conta: `gamezi-progresso.js` (raiz) salva recorde, partidas e desafios do dia dos jogos sem perfil próprio (todos menos
+  Topzi e Patozi) em `gamezi_progresso`, só pela função `gamezi_salvar_progresso`, que junta e nunca apaga. O `store()` do jogo
+  chama `gameziProgressoMudou(k)`; o portal e a `conta.html` trazem tudo (`gameziTrazerTudo`). Jogo novo: pôr o prefixo em
+  `GAMEZI_PROGRESSO`, o id na lista da função do banco, o script no `index.html` do jogo e o caso em `tests/progresso.e2e.js`
+  (dois aparelhos). Sem a tabela no Supabase, tudo fica no aparelho, sem erro.
+- Ranking: `gamezi_conferir_tempo` (schema.sql) recusa resultado impossível (menos de 1/4 de segundo por acerto ou sem tempo). Jogo
+  novo: chamar na `*_registrar_diario` dele. As respostas ficam no site, então isso barra só o número inventado grosseiro.
 - Rankings do dia (`topzi_diario`, `patozi_diario`, `cravazi_diario`…) só recebem resultado pelas funções `*_registrar_diario` do banco.
 - Ligas entre amigos (`gamezi-ligas.js`, aba "👥 Ligas" do `ranking.html`; convite `ranking.html?liga=CODIGO`): ranking da semana
   (segunda a domingo) somando o desafio do dia de todos os jogos, cada um de 0 a 100 (pontos ÷ máximo do jogo, na função
@@ -59,7 +69,8 @@
   `gamezi-ranking.js`). Nunca mandar "Jogador" ou "Pato" para o ranking; sem nome, não manda.
 - Tabelas do banco sempre com o nome do jogo na frente: `topzi_*` (perfis, salas, sala_jogadores, partidas) e `patozi_*`.
 - Datazi (`datazi/`): scripts comuns, ordem no fim do `datazi/index.html`; script novo vai no `FILES` do `sw.js` com o caminho
-  `datazi/…` (o `tests/datazi.test.js` acusa). Acontecimento novo: no fim de `datazi/data/eventos.js` e linha nova em
+  `datazi/…` (o `tests/datazi.test.js` acusa). Acontecimento novo: arquivo novo em `datazi/data/` (o último é
+  `eventos-2.js`), carregado depois dos outros, sem o ano no texto, e linha nova em
   `DZ_DIARIO_POOLS` valendo a partir de amanhã (o Datazi do dia 1 está fixado no teste).
 - Nível e conquistas (todos os jogos) ficam em `gamezi-conta.js`; jogo novo precisa entrar em `gameziDadosLocais`.
 - O Patozi usa o mesmo Supabase do Topzi (chaves em `topzi/js/config.js`) e tabelas próprias `patozi_*`. Nunca mexa no

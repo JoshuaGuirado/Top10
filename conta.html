@@ -100,6 +100,8 @@
 
   <script src="topzi/js/config.js"></script>
   <script src="gamezi-conta.js"></script>
+  <script src="gamezi-ranking.js"></script>
+  <script src="gamezi-progresso.js"></script>
   <script src="topzi/js/avatars.js"></script>
   <script src="gamezi-skins.js"></script>
   <script>
@@ -238,7 +240,7 @@
     function renderNivel() {
       var p = gameziProgresso();
       if (dadosConta) {
-        var daConta = gameziProgresso(dadosConta);
+        var daConta = gameziProgresso(Object.assign(gameziDadosLocais(), dadosConta));
         if (daConta.xp > p.xp) p = daConta;
       }
       var li = LANGS.indexOf(lang);
@@ -305,6 +307,22 @@
       m.textContent = texto || "";
     }
 
+    // Os jogos sem perfil próprio: o que está neste aparelho (já com o que veio da conta, ver gamezi-progresso.js).
+    function resumoDosOutros() {
+      var dz = gameziDadosLocais().datazi.stats;
+      resumo.datazi = { texto: dz.partidas ? t("dataziStats", { n: dz.partidas }) : t("notYet") };
+      var mm = gameziDadosLocais().maisoumenozi.stats;
+      resumo.maisoumenozi = { texto: mm.partidas ? t("maisStats", { n: mm.partidas, r: mm.recorde || 0 }) : t("notYet") };
+      var cz = gameziDadosLocais().cravazi.stats;
+      resumo.cravazi = { texto: cz.partidas ? t("cravaziStats", { n: cz.partidas }) : t("notYet") };
+      var tm = gameziDadosLocais().tamanhozi.stats;
+      resumo.tamanhozi = { texto: tm.partidas ? t("tamanhoziStats", { n: tm.partidas, r: tm.recorde || 0 }) : t("notYet") };
+      ["emojizi", "contazi", "memorizi", "fotozi", "censurazi", "corzi"].forEach(function (j) {
+        var st = gameziDadosLocais()[j].stats;
+        resumo[j] = { texto: st.partidas ? t("tamanhoziStats", { n: st.partidas, r: st.recorde || 0 }) : t("notYet") };
+      });
+    }
+
     // O que cada jogo guardou nesta conta (perfil do Topzi e do Patozi).
     function carregarResumo() {
       if (!me) return;
@@ -326,19 +344,14 @@
         };
         renderNivel();
         resumo.topzi = { nick: linhas[0] && linhas[0].nick, texto: tz && tz.games ? t("topziStats", { n: tz.games, pts: tz.points || 0 }) : t("notYet") };
-        var dz = gameziDadosLocais().datazi.stats;
-        resumo.datazi = { texto: dz.partidas ? t("dataziStats", { n: dz.partidas }) : t("notYet") };
-        var mm = gameziDadosLocais().maisoumenozi.stats;
-        resumo.maisoumenozi = { texto: mm.partidas ? t("maisStats", { n: mm.partidas, r: mm.recorde || 0 }) : t("notYet") };
-        var cz = gameziDadosLocais().cravazi.stats;
-        resumo.cravazi = { texto: cz.partidas ? t("cravaziStats", { n: cz.partidas }) : t("notYet") };
-        var tm = gameziDadosLocais().tamanhozi.stats;
-        resumo.tamanhozi = { texto: tm.partidas ? t("tamanhoziStats", { n: tm.partidas, r: tm.recorde || 0 }) : t("notYet") };
-        ["emojizi", "contazi", "memorizi", "fotozi", "censurazi", "corzi"].forEach(function (j) {
-          var st = gameziDadosLocais()[j].stats;
-          resumo[j] = { texto: st.partidas ? t("tamanhoziStats", { n: st.partidas, r: st.recorde || 0 }) : t("notYet") };
-        });
+        resumoDosOutros();
         resumo.patozi = { nick: linhas[1] && linhas[1].nick, texto: pz && pz.partidas ? t("patoziStats", { n: pz.partidas, e: pz.escapou || 0 }) : t("notYet") };
+        if (modo === "logged") renderJogos();
+        return gameziTrazerTudo(sb);
+      }).then(function (r) {
+        if (!r || !r.mudou || !me || me.id !== id) return;
+        resumoDosOutros();
+        renderNivel();
         if (modo === "logged") renderJogos();
       });
     }

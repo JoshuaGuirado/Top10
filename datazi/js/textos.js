@@ -9,6 +9,7 @@ function store(key, value) {
   try {
     if (value === undefined) return JSON.parse(localStorage.getItem(k));
     localStorage.setItem(k, JSON.stringify(value));
+    if (typeof gameziProgressoMudou === "function") gameziProgressoMudou(k);
   } catch (e) {
     return null;
   }

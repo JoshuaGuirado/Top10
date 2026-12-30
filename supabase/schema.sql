@@ -10,6 +10,8 @@
 --   topzi_sala_jogadores  quem está em cada sala
 --   topzi_partidas        histórico das partidas online (cada um vê só as suas)
 --
+-- gamezi_progresso: recorde, partidas e desafios do dia de cada conta nos jogos que não são o Topzi nem o Patozi.
+--
 -- A partida em si roda no celular de quem criou a sala, e os lances passam pelo Realtime
 -- (broadcast e presence), que não precisa de tabela.
 
@@ -1841,6 +1843,15 @@ create trigger patozi_sugestoes_conferir before insert on public.patozi_sugestoe
 -- respostas guardadas em patozi_respostas. Quem ler as respostas no código do jogo ainda consegue
 -- trapacear; isto barra o forjado simples (mandar "500 pontos" direto).
 
+-- Resultado impossível pelo tempo: ninguém acerta em menos de 1/4 de segundo por rodada. Nos jogos em que o celular manda
+-- os pontos prontos, isto barra o "1000 pontos em 0 segundos" (ou sem tempo). p_rodadas: o mínimo de rodadas que precisou
+-- acertar para fazer esses pontos. Resultado sem ponto nenhum passa sempre.
+create or replace function public.gamezi_conferir_tempo(p_rodadas integer, p_tempo integer)
+returns void language plpgsql immutable as $$
+begin
+  if p_rodadas > 0 and (p_tempo is null or p_tempo < p_rodadas * 250) then raise exception 'Resultado inválido.'; end if;
+end $$;
+
 -- Topzi: lista do dia (sempre 10 itens). Pontos possíveis com N acertos: de 1+…+N até (11-N)+…+10.
 create table if not exists public.topzi_diario (
   dia integer not null check (dia >= 1),
@@ -2130,6 +2141,7 @@ begin
   if auth.uid() is null then raise exception 'Entre para registrar o resultado.'; end if;
   if p_dia is null or p_dia not between hoje - 1 and hoje + 1 then raise exception 'Esse dia já passou.'; end if;
   if p_acertos is null or p_acertos not between 0 and 8 then raise exception 'Resultado inválido.'; end if;
+  perform public.gamezi_conferir_tempo(p_acertos, p_tempo);
   insert into public.datazi_diario (dia, user_id, nick, pontos, tempo_ms)
   values (p_dia, auth.uid(), left(coalesce(p_nick, ''), 16), p_acertos, case when p_tempo between 0 and 86400000 then p_tempo end)
   on conflict (dia, user_id) do nothing;
@@ -2145,6 +2157,7 @@ begin
   if auth.uid() is null then raise exception 'Entre para registrar o resultado.'; end if;
   if p_dia is null or p_dia not between hoje - 1 and hoje + 1 then raise exception 'Esse dia já passou.'; end if;
   if p_acertos is null or p_acertos not between 0 and 10 then raise exception 'Resultado inválido.'; end if;
+  perform public.gamezi_conferir_tempo(p_acertos, p_tempo);
   insert into public.maisoumenozi_diario (dia, user_id, nick, pontos, tempo_ms)
   values (p_dia, auth.uid(), left(coalesce(p_nick, ''), 16), p_acertos, case when p_tempo between 0 and 86400000 then p_tempo end)
   on conflict (dia, user_id) do nothing;
@@ -2161,6 +2174,7 @@ begin
   if auth.uid() is null then raise exception 'Entre para registrar o resultado.'; end if;
   if p_dia is null or p_dia not between hoje - 1 and hoje + 1 then raise exception 'Esse dia já passou.'; end if;
   if p_acertos is null or p_acertos not between 0 and 50 then raise exception 'Resultado inválido.'; end if;
+  perform public.gamezi_conferir_tempo(ceil(p_acertos / 10.0)::integer, p_tempo);
   insert into public.cravazi_diario (dia, user_id, nick, pontos, tempo_ms)
   values (p_dia, auth.uid(), left(coalesce(p_nick, ''), 16), p_acertos, case when p_tempo between 0 and 86400000 then p_tempo end)
   on conflict (dia, user_id) do nothing;
@@ -2177,6 +2191,7 @@ begin
   if auth.uid() is null then raise exception 'Entre para registrar o resultado.'; end if;
   if p_dia is null or p_dia not between hoje - 1 and hoje + 1 then raise exception 'Esse dia já passou.'; end if;
   if p_acertos is null or p_acertos not between 0 and 1000 then raise exception 'Resultado inválido.'; end if;
+  perform public.gamezi_conferir_tempo(ceil(p_acertos / 100.0)::integer, p_tempo);
   insert into public.tamanhozi_diario (dia, user_id, nick, pontos, tempo_ms)
   values (p_dia, auth.uid(), left(coalesce(p_nick, ''), 16), p_acertos, case when p_tempo between 0 and 86400000 then p_tempo end)
   on conflict (dia, user_id) do nothing;
@@ -2193,6 +2208,7 @@ begin
   if auth.uid() is null then raise exception 'Entre para registrar o resultado.'; end if;
   if p_dia is null or p_dia not between hoje - 1 and hoje + 1 then raise exception 'Esse dia já passou.'; end if;
   if p_acertos is null or p_acertos not between 0 and 1000 then raise exception 'Resultado inválido.'; end if;
+  perform public.gamezi_conferir_tempo(ceil(p_acertos / 100.0)::integer, p_tempo);
   insert into public.emojizi_diario (dia, user_id, nick, pontos, tempo_ms)
   values (p_dia, auth.uid(), left(coalesce(p_nick, ''), 16), p_acertos, case when p_tempo between 0 and 86400000 then p_tempo end)
   on conflict (dia, user_id) do nothing;
@@ -2209,6 +2225,7 @@ begin
   if auth.uid() is null then raise exception 'Entre para registrar o resultado.'; end if;
   if p_dia is null or p_dia not between hoje - 1 and hoje + 1 then raise exception 'Esse dia já passou.'; end if;
   if p_acertos is null or p_acertos not between 0 and 1000 then raise exception 'Resultado inválido.'; end if;
+  perform public.gamezi_conferir_tempo(ceil(p_acertos / 100.0)::integer, p_tempo);
   insert into public.contazi_diario (dia, user_id, nick, pontos, tempo_ms)
   values (p_dia, auth.uid(), left(coalesce(p_nick, ''), 16), p_acertos, case when p_tempo between 0 and 86400000 then p_tempo end)
   on conflict (dia, user_id) do nothing;
@@ -2225,6 +2242,7 @@ begin
   if auth.uid() is null then raise exception 'Entre para registrar o resultado.'; end if;
   if p_dia is null or p_dia not between hoje - 1 and hoje + 1 then raise exception 'Esse dia já passou.'; end if;
   if p_acertos is null or p_acertos not between 0 and 1000 then raise exception 'Resultado inválido.'; end if;
+  perform public.gamezi_conferir_tempo(ceil(p_acertos / 100.0)::integer, p_tempo);
   insert into public.memorizi_diario (dia, user_id, nick, pontos, tempo_ms)
   values (p_dia, auth.uid(), left(coalesce(p_nick, ''), 16), p_acertos, case when p_tempo between 0 and 86400000 then p_tempo end)
   on conflict (dia, user_id) do nothing;
@@ -2241,6 +2259,7 @@ begin
   if auth.uid() is null then raise exception 'Entre para registrar o resultado.'; end if;
   if p_dia is null or p_dia not between hoje - 1 and hoje + 1 then raise exception 'Esse dia já passou.'; end if;
   if p_acertos is null or p_acertos not between 0 and 1000 then raise exception 'Resultado inválido.'; end if;
+  perform public.gamezi_conferir_tempo(ceil(p_acertos / 100.0)::integer, p_tempo);
   insert into public.fotozi_diario (dia, user_id, nick, pontos, tempo_ms)
   values (p_dia, auth.uid(), left(coalesce(p_nick, ''), 16), p_acertos, case when p_tempo between 0 and 86400000 then p_tempo end)
   on conflict (dia, user_id) do nothing;
@@ -2257,6 +2276,7 @@ begin
   if auth.uid() is null then raise exception 'Entre para registrar o resultado.'; end if;
   if p_dia is null or p_dia not between hoje - 1 and hoje + 1 then raise exception 'Esse dia já passou.'; end if;
   if p_acertos is null or p_acertos not between 0 and 1000 then raise exception 'Resultado inválido.'; end if;
+  perform public.gamezi_conferir_tempo(ceil(p_acertos / 100.0)::integer, p_tempo);
   insert into public.censurazi_diario (dia, user_id, nick, pontos, tempo_ms)
   values (p_dia, auth.uid(), left(coalesce(p_nick, ''), 16), p_acertos, case when p_tempo between 0 and 86400000 then p_tempo end)
   on conflict (dia, user_id) do nothing;
@@ -2273,6 +2293,7 @@ begin
   if auth.uid() is null then raise exception 'Entre para registrar o resultado.'; end if;
   if p_dia is null or p_dia not between hoje - 1 and hoje + 1 then raise exception 'Esse dia já passou.'; end if;
   if p_acertos is null or p_acertos not between 0 and 1000 then raise exception 'Resultado inválido.'; end if;
+  perform public.gamezi_conferir_tempo(ceil(p_acertos / 100.0)::integer, p_tempo);
   insert into public.corzi_diario (dia, user_id, nick, pontos, tempo_ms)
   values (p_dia, auth.uid(), left(coalesce(p_nick, ''), 16), p_acertos, case when p_tempo between 0 and 86400000 then p_tempo end)
   on conflict (dia, user_id) do nothing;
@@ -2524,3 +2545,71 @@ end $$;
 
 grant execute on function public.gamezi_liga_criar(text, text), public.gamezi_liga_entrar(text, text), public.gamezi_liga_sair(text),
   public.gamezi_minhas_ligas(), public.gamezi_liga_ranking(text, date) to authenticated;
+
+-- ═════════════════════════════ Gamezi: progresso de cada jogo na conta ═════════════════════════════
+-- O Topzi e o Patozi têm o próprio perfil; os outros jogos guardam aqui o que a pessoa fez (recorde, partidas e desafios do
+-- dia), para continuar em qualquer aparelho. Uma linha por pessoa e por jogo. Cada um lê só o seu, e só grava pela função,
+-- que JUNTA em vez de trocar: dia que já está na conta não é apagado nem mudado, e de cada número fica o maior.
+create table if not exists public.gamezi_progresso (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  jogo text not null check (jogo ~ '^[a-z]{3,20}$'),
+  nick text not null default '' check (char_length(nick) <= 16),
+  stats jsonb not null default '{}'::jsonb,
+  diario jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, jogo)
+);
+comment on table public.gamezi_progresso is 'Gamezi: progresso de cada conta em cada jogo (recorde, partidas e desafios do dia)';
+
+alter table public.gamezi_progresso enable row level security;
+drop policy if exists "gamezi progresso: ler o próprio" on public.gamezi_progresso;
+create policy "gamezi progresso: ler o próprio" on public.gamezi_progresso
+  for select to authenticated using (user_id = auth.uid());
+revoke insert, update, delete on public.gamezi_progresso from anon, authenticated;
+
+drop trigger if exists gamezi_progresso_nick_limpo on public.gamezi_progresso;
+create trigger gamezi_progresso_nick_limpo before insert or update of nick on public.gamezi_progresso
+  for each row execute function public.gamezi_limpar_nick();
+
+-- De cada número de stats fica o maior; o que não é número fica como já estava.
+create or replace function public.gamezi_juntar_stats(a jsonb, b jsonb)
+returns jsonb language sql immutable as $$
+  select coalesce(jsonb_object_agg(k, case
+    when jsonb_typeof(a -> k) = 'number' and jsonb_typeof(b -> k) = 'number' then to_jsonb(greatest((a ->> k)::numeric, (b ->> k)::numeric))
+    else coalesce(a -> k, b -> k) end), '{}'::jsonb)
+  from (select jsonb_object_keys(a) as k union select jsonb_object_keys(b)) c;
+$$;
+
+-- p_diario: só os dias que faltam na conta (o navegador já leu os que estão lá). Devolve a versão (updated_at) de antes e a
+-- de agora: se a de antes não é a que o aparelho leu, outro aparelho salvou no meio e ele lê de novo.
+create or replace function public.gamezi_salvar_progresso(p_jogo text, p_nick text, p_stats jsonb, p_diario jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  antes timestamptz;
+  agora timestamptz;
+begin
+  if auth.uid() is null then raise exception 'Entre para salvar o progresso.'; end if;
+  if p_jogo is null or p_jogo not in ('datazi', 'maisoumenozi', 'cravazi', 'tamanhozi', 'emojizi', 'contazi', 'memorizi', 'fotozi', 'censurazi', 'corzi') then
+    raise exception 'Jogo desconhecido.';
+  end if;
+  if jsonb_typeof(coalesce(p_stats, '{}')) <> 'object' or octet_length(coalesce(p_stats, '{}')::text) > 5000
+     or jsonb_typeof(coalesce(p_diario, '{}')) <> 'object' or octet_length(coalesce(p_diario, '{}')::text) > 2000000
+     or exists (select 1 from jsonb_object_keys(coalesce(p_diario, '{}')) k where k !~ '^[0-9]{1,5}$') then
+    raise exception 'Progresso inválido.';
+  end if;
+  select updated_at into antes from public.gamezi_progresso where user_id = auth.uid() and jogo = p_jogo for update;
+  insert into public.gamezi_progresso as g (user_id, jogo, nick, stats, diario)
+  values (auth.uid(), p_jogo, left(trim(coalesce(p_nick, '')), 16), coalesce(p_stats, '{}'), coalesce(p_diario, '{}'))
+  on conflict (user_id, jogo) do update set
+    nick = case when excluded.nick <> '' then excluded.nick else g.nick end,
+    stats = public.gamezi_juntar_stats(g.stats, excluded.stats),
+    diario = excluded.diario || g.diario,
+    updated_at = clock_timestamp()
+  where octet_length((excluded.diario || g.diario)::text) <= 5000000
+  returning g.updated_at into agora;
+  if agora is null then raise exception 'Progresso grande demais.'; end if;
+  return jsonb_build_object('antes', antes, 'agora', agora);
+end $$;
+
+revoke execute on function public.gamezi_salvar_progresso(text, text, jsonb, jsonb) from public, anon;
+grant execute on function public.gamezi_salvar_progresso(text, text, jsonb, jsonb) to authenticated;

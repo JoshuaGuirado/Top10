@@ -171,6 +171,7 @@ var CZ_DIARIO_INICIO = Date.UTC(2026, 9, 9); // dia 1 do Cravazi do dia
 // entra com uma linha nova valendo a partir de amanhã (senão o desafio de hoje muda para quem ainda vai jogar).
 var CZ_DIARIO_POOLS = [
   { desde: 1, perguntas: 239 },
+  { desde: 84, perguntas: 239, semRepetir: true }, // 31/12/2026: só repete depois de sair todas (../gamezi-sorteio.js)
 ];
 
 // Chutes por pergunta no Cravazi do dia de um dia (os dias antigos continuam com as regras de antes).
@@ -245,6 +246,14 @@ function czDiaNumero(d) {
 // As 5 perguntas do dia: as mesmas para todo mundo, sem repetir tema seguido.
 function czDiarioPerguntas(dia) {
   var pool = CZ_DIARIO_POOLS.filter(function (p) { return p.desde <= Math.max(dia, 1); }).pop();
+  var tema = function (id) { return id.split("/")[0]; };
+  var ids = gameziSemRepetir({
+    dia: dia, qtd: CZ_DIARIO_QTD, semente: 1017, pools: CZ_DIARIO_POOLS,
+    ids: function (p) { return CZ_PERGUNTAS.slice(0, p.perguntas).map(function (q) { return q.id; }); },
+    antes: function (d) { return czDiarioPerguntas(d).map(function (q) { return q.id; }); },
+    serve: function (id, ja) { return !ja.length || tema(ja[ja.length - 1]) !== tema(id); },
+  });
+  if (ids) return ids.map(function (id) { return CZ_PERGUNTAS.find(function (q) { return q.id === id; }); });
   var rnd = czRng(dia * 7919 + 17);
   return czTirarDaFila(czEmbaralhar(CZ_PERGUNTAS.slice(0, pool.perguntas), rnd), CZ_DIARIO_QTD);
 }

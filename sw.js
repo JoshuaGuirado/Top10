@@ -2,7 +2,7 @@
 // Cada jogo fica numa pasta (topzi/…, patozi/…); os arquivos dele entram na lista com o caminho da pasta.
 // Online, busca sempre a versão nova (rede primeiro); sem internet, usa a cópia guardada.
 
-const CACHE = "gamezi-v66";
+const CACHE = "gamezi-v67";
 const FILES = [
   "./",
   "index.html",
@@ -11,7 +11,7 @@ const FILES = [
   "gamezi-ranking.js",
   "gamezi-ligas.js",
   "gamezi-skins.js",
-  "gamezi-efeitos.js",
+  "gamezi-sorteio.js", "gamezi-progresso.js", "gamezi-efeitos.js",
   "gamezi-visual.css",
   "gamezi-musica.js",
   "gamezi-brilho.js",
@@ -204,6 +204,7 @@ const FILES = [
   "datazi/index.html",
   "datazi/style.css",
   "datazi/data/eventos.js",
+  "datazi/data/eventos-2.js",
   "datazi/js/jogo.js",
   "datazi/js/textos.js",
   "datazi/js/app.js",

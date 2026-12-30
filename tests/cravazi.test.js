@@ -11,7 +11,7 @@ const html = fs.readFileSync(path.join(PASTA, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
 
 const ctx = vm.createContext({ console });
-for (const s of scripts.filter((s) => s === "js/jogo.js" || s.startsWith("data/"))) {
+for (const s of scripts.filter((s) => s === "../gamezi-sorteio.js" || s === "js/jogo.js" || s.startsWith("data/"))) {
   vm.runInContext(fs.readFileSync(path.join(PASTA, s), "utf8"), ctx);
 }
 const r = (e) => vm.runInContext(e, ctx);

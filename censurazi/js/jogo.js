@@ -13,6 +13,7 @@ const CS_CARTAS = []; // { id, tema, txt: { pt: [palavra, ...5], en, es } }
 const CS_DIARIO_POOLS = [
   { desde: 1, cartas: 240 },
   { desde: 2, cartas: 520 }, // data/cartas-3.js e cartas-4.js (10 a mais por tema e 8 temas novos)
+  { desde: 67, cartas: 520, semRepetir: true }, // 31/12/2026: só repete depois de sair todas (../gamezi-sorteio.js)
 ];
 const CS_TEMAS = ["tudo", "casa", "comida", "animais", "lugares", "profissoes", "esportes", "natureza", "corpo", "transporte", "festas", "tecnologia", "cultura", "roupas", "musica", "escola", "brincadeiras", "mundo", "ciencia", "brasil", "sentimentos"];
 
@@ -68,7 +69,8 @@ function csSortear(n, rnd, cartas = CS_CARTAS) {
 
 function csDiario(dia) {
   const pool = CS_DIARIO_POOLS.filter((p) => p.desde <= Math.max(dia, 1)).pop();
-  return csSortear(GZ_DIARIO_QTD, gzRng(dia * 7919 + 53), CS_CARTAS.slice(0, pool.cartas));
+  const ids = gameziSemRepetir({ dia, qtd: GZ_DIARIO_QTD, semente: 1053, pools: CS_DIARIO_POOLS, ids: (p) => CS_CARTAS.slice(0, p.cartas).map((c) => c.id), antes: (d) => csDiario(d).map((r) => r.id) });
+  return ids ? ids.map((id) => csRodada(csCarta(id))) : csSortear(GZ_DIARIO_QTD, gzRng(dia * 7919 + 53), CS_CARTAS.slice(0, pool.cartas));
 }
 
 // Partida livre: as cartas do tema embaralhadas, sem repetir até dar a volta.

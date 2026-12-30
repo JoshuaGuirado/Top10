@@ -6,7 +6,7 @@
 // ou recarrega a página volta para a partida.
 
 const ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const PROFILE_SYNC_KEYS = ["stats", "recordes", "diaria", "custom", "aprendidas", "players", "lang", "vidas"];
+const PROFILE_SYNC_KEYS = ["stats", "recordes", "diaria", "diaria30", "diaria50", "custom", "aprendidas", "players", "lang", "vidas"];
 const SUPABASE_CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
 
 let sb = null;
@@ -145,6 +145,8 @@ async function saveProfileNow() {
       stats: store("stats"),
       recordes: store("recordes"),
       diaria: store("diaria"),
+      diaria30: store("diaria30"),
+      diaria50: store("diaria50"),
       custom: store("custom"),
       aprendidas: store("aprendidas"),
       lang: store("lang"),
@@ -176,7 +178,7 @@ function mergeProfile(remote) {
   });
   store("recordes", recs);
 
-  store("diaria", { ...(d.diaria || {}), ...(store("diaria") || {}) });
+  ["diaria", "diaria30", "diaria50"].forEach((k) => store(k, { ...(d[k] || {}), ...(store(k) || {}) }));
 
   const lists = new Map((d.custom || []).map((l) => [l.id, l]));
   (store("custom") || []).forEach((l) => lists.set(l.id, l));

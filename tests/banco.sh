@@ -12,6 +12,8 @@ done
 echo "ok - schema.sql roda duas vezes"
 saida=$(psql -f tests/banco/jogos.sql 2>&1) || { echo "$saida"; echo "ERRO: jogos"; exit 1; }
 echo "$saida" | grep -v "^$" | sed 's/.*NOTICE: *//'
+saida=$(psql -f tests/banco/progresso.sql 2>&1) || { echo "$saida"; echo "ERRO: progresso"; exit 1; }
+echo "$saida" | grep "ok (" | sed 's/.*NOTICE: */ok - /'
 saida=$(psql -f tests/banco/ligas.sql 2>&1)
 echo "$saida" | grep -q "1 | Ana  |    150 |        2" || { echo "$saida"; echo "ERRO: ranking da liga"; exit 1; }
 echo "$saida" | grep -q "Você não está nessa liga" || { echo "$saida"; echo "ERRO: quem está fora viu a liga"; exit 1; }

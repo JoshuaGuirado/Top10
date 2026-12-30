@@ -220,7 +220,10 @@
     </footer>
   </div>
 
+  <script src="topzi/js/config.js"></script>
   <script src="gamezi-conta.js"></script>
+  <script src="gamezi-ranking.js"></script>
+  <script src="gamezi-progresso.js"></script>
   <script>
     // Textos do portal em [português, inglês, espanhol]. O idioma é o mesmo escolhido nos jogos (tt:lang).
     var T = {
@@ -318,6 +321,10 @@
       render();
     });
     render();
+    // Quem entrou na conta: traz o que jogou em outro aparelho (✓ de hoje, sequência e nível).
+    if (gameziLogado() && gameziRankingLigado()) addEventListener("load", function () {
+      gameziTrazerTudo(gameziCliente(false)).then(function (r) { if (r.mudou) render(); });
+    });
 
     if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
       addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });

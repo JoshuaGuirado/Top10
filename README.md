@@ -121,7 +121,7 @@ o resultado em quadradinhos para compartilhar e o ranking. **Partida livre**: es
 rodada (30 segundos). Na linha do tempo e no "Qual veio antes?", quem acerta leva 1 ponto; no "Em que ano?", cada um leva os
 pontos do próprio chute. Dez rodadas.
 
-- `datazi/data/eventos.js`: os acontecimentos (`[ano, "português", "English", "español"]`); novos entram no fim, com uma linha nova em `DZ_DIARIO_POOLS` (`datazi/js/jogo.js`) valendo a partir de amanhã
+- `datazi/data/eventos.js` e `eventos-2.js`: os acontecimentos (`[ano, "português", "English", "español"]`); novos entram no fim, com uma linha nova em `DZ_DIARIO_POOLS` (`datazi/js/jogo.js`) valendo a partir de amanhã
 - `datazi/js/jogo.js`: regras dos três modos e do online, sem tela (testado em `tests/datazi.test.js`); `textos.js` (três idiomas);
   `app.js` (telas) e `online.js` (salas, como no Tamanhozi; tabelas `datazi_*`; testado em `tests/datazi-online.e2e.js`)
 - Marca: `brand/datazi-logo*.svg` e `brand/datazi-simbolo*.svg`

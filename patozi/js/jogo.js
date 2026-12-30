@@ -22,6 +22,7 @@ const PZ_DIARIO_POOLS = [
   { desde: 1, cartas: 437 },
   { desde: 2, cartas: 831, semAposentadas: true }, // 9/10/2026: temas novos e cartas-6 (km, tamanhos, quantidades); só cartas difíceis
   { desde: 3, cartas: 931, semAposentadas: true }, // 10/10/2026: cartas-7 (mais 100 difíceis)
+  { desde: 85, cartas: 931, semAposentadas: true, semRepetir: true }, // 31/12/2026: só repete depois de sair todas (../gamezi-sorteio.js)
 ];
 
 // ───────────── sorte ─────────────
@@ -313,9 +314,12 @@ function pzDiaNumero(d = new Date()) {
 
 function pzDiarioCartas(dia) {
   const pool = PZ_DIARIO_POOLS.filter((p) => p.desde <= Math.max(dia, 1)).pop();
-  const candidatas = PZ_CARTAS.slice(0, pool.cartas)
-    .filter((c) => !c.ano && c.resposta >= 10 && !(pool.semAposentadas && PZ_APOSENTADAS.has(c.id)))
+  const doPool = (p) => PZ_CARTAS.slice(0, p.cartas)
+    .filter((c) => !c.ano && c.resposta >= 10 && !(p.semAposentadas && PZ_APOSENTADAS.has(c.id)))
     .map((c) => c.id);
+  const ids = gameziSemRepetir({ dia, qtd: PZ_DIARIO_QTD, semente: 1013, pools: PZ_DIARIO_POOLS, ids: doPool, antes: pzDiarioCartas });
+  if (ids) return ids;
+  const candidatas = doPool(pool);
   return pzEmbaralhar(candidatas, pzRng(dia * 7919 + 13)).slice(0, PZ_DIARIO_QTD);
 }
 

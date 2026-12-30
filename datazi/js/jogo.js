@@ -19,6 +19,7 @@ const DZ_ONLINE_SEGUNDOS = 30; // tempo de cada rodada online (depois disso reve
 const DZ_DIARIO_INICIO = Date.UTC(2026, 9, 8);
 const DZ_DIARIO_POOLS = [
   { desde: 1, eventos: 118 },
+  { desde: 85, eventos: 544, semRepetir: true }, // 31/12/2026: data/eventos-2.js; só repete depois de sair todos (../gamezi-sorteio.js)
 ];
 
 // ───────────── sorte ─────────────
@@ -275,7 +276,13 @@ function dzDiaNumero(d = new Date()) {
 
 function dzDiarioEventos(dia) {
   const pool = DZ_DIARIO_POOLS.filter((p) => p.desde <= Math.max(dia, 1)).pop();
-  const ids = DZ_EVENTOS.slice(0, pool.eventos).map((e) => e.id);
+  const doPool = (p) => DZ_EVENTOS.slice(0, p.eventos).map((e) => e.id);
+  const semRepetir = gameziSemRepetir({
+    dia, qtd: DZ_DIARIO_QTD + 1, semente: 1029, pools: DZ_DIARIO_POOLS, ids: doPool, antes: dzDiarioEventos,
+    serve: (id, ja) => !ja.some((x) => dzEvento(x).ano === dzEvento(id).ano), // anos diferentes, para não ter empate na linha
+  });
+  if (semRepetir) return semRepetir;
+  const ids = doPool(pool);
   return dzSortear(ids, DZ_DIARIO_QTD + 1, dzRng(dia * 7919 + 29));
 }
 

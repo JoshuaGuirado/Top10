@@ -11,7 +11,7 @@ const html = fs.readFileSync(path.join(PASTA, "index.html"), "utf8");
 const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
 
 const ctx = vm.createContext({ console });
-for (const f of ["data/eventos.js", "js/jogo.js"]) vm.runInContext(fs.readFileSync(path.join(PASTA, f), "utf8"), ctx);
+for (const f of ["../gamezi-sorteio.js", "data/eventos.js", "data/eventos-2.js", "js/jogo.js"]) vm.runInContext(fs.readFileSync(path.join(PASTA, f), "utf8"), ctx);
 const r = (e) => vm.runInContext(e, ctx);
 
 test("os scripts da página existem e estão no modo offline", () => {

@@ -10,6 +10,7 @@ const EJ_ITENS = []; // { id, cat, emojis, nome: [pt, en, es] }
 const EJ_DIARIO_POOLS = [
   { desde: 1, itens: 84 },
   { desde: 2, itens: 391 }, // data/itens-2.js (todos os temas)
+  { desde: 70, itens: 391, semRepetir: true }, // 31/12/2026: só repete depois de sair todos (../gamezi-sorteio.js)
 ];
 // Temas da partida livre e do online ("tudo" mistura todos). Cada item é de um tema (cat).
 const EJ_TEMAS = ["tudo", "filme", "personagem", "lugar", "comida", "profissao", "esporte", "festa", "game", "famoso"];
@@ -41,7 +42,9 @@ function ejSortear(n, rnd, itens = EJ_ITENS) {
 
 function ejDiario(dia) {
   const pool = EJ_DIARIO_POOLS.filter((p) => p.desde <= Math.max(dia, 1)).pop();
-  return ejSortear(GZ_DIARIO_QTD, gzRng(dia * 7919 + 37), EJ_ITENS.slice(0, pool.itens));
+  const itens = EJ_ITENS.slice(0, pool.itens), rnd = gzRng(dia * 7919 + 37);
+  const ids = gameziSemRepetir({ dia, qtd: GZ_DIARIO_QTD, semente: 1037, pools: EJ_DIARIO_POOLS, ids: (p) => EJ_ITENS.slice(0, p.itens).map((i) => i.id), antes: (d) => ejDiario(d).map((r) => r.id) });
+  return ids ? ids.map((id) => ejRodada(ejItem(id), rnd, itens)) : ejSortear(GZ_DIARIO_QTD, rnd, itens);
 }
 
 // Partida livre: os itens do tema embaralhados, sem repetir até dar a volta.

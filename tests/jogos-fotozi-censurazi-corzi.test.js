@@ -16,6 +16,7 @@ const JOGOS = {
 function contexto(jogo) {
   const ctx = vm.createContext({ console });
   vm.runInContext(ler("gamezi-rodadas.js"), ctx);
+  vm.runInContext(ler("gamezi-sorteio.js"), ctx);
   for (const f of JOGOS[jogo]) vm.runInContext(ler(`${jogo}/${f}`), ctx);
   return (e) => vm.runInContext(e, ctx);
 }

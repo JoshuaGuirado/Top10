@@ -22,6 +22,7 @@ const FZ_FOTOS = []; // { id, tema, titulo, nome: [pt, en, es], apelidos: [] }
 const FZ_DIARIO_POOLS = [
   { desde: 1, fotos: 427 },
   { desde: 2, fotos: 873, conferidas: true }, // fotos-4.js a fotos-6.js; sem as de FZ_FORA (conferidas a olho)
+  { desde: 67, fotos: 873, conferidas: true, semRepetir: true }, // 31/12/2026: só repete depois de sair todas (../gamezi-sorteio.js)
 ];
 const FZ_TEMAS = ["tudo", "futebol", "famosos", "musicos", "atores", "atletas", "historia", "comidas", "frutas", "bebidas", "animais", "pets", "plantas", "lugares", "carros", "transportes", "objetos", "instrumentos", "esportes", "pinturas"];
 const FZ_PESSOAS = ["futebol", "famosos", "musicos", "atores", "atletas", "historia"]; // nas fotos de gente, o pedacinho é o rosto
@@ -97,8 +98,10 @@ function fzSortear(n, rnd, fotos = FZ_FOTOS) {
 
 function fzDiario(dia) {
   const pool = FZ_DIARIO_POOLS.filter((p) => p.desde <= Math.max(dia, 1)).pop();
-  const fotos = FZ_FOTOS.slice(0, pool.fotos).filter((f) => !pool.conferidas || !FZ_FORA.has(f.id));
-  return fzSortear(GZ_DIARIO_QTD, gzRng(dia * 7919 + 71), fotos);
+  const doPool = (p) => FZ_FOTOS.slice(0, p.fotos).filter((f) => !p.conferidas || !FZ_FORA.has(f.id));
+  const fotos = doPool(pool), rnd = gzRng(dia * 7919 + 71);
+  const ids = gameziSemRepetir({ dia, qtd: GZ_DIARIO_QTD, semente: 1071, pools: FZ_DIARIO_POOLS, ids: (p) => doPool(p).map((f) => f.id), antes: (d) => fzDiario(d).map((r) => r.ids[0]) });
+  return ids ? ids.map((id) => fzRodada(fzFoto(id), rnd, fotos)) : fzSortear(GZ_DIARIO_QTD, rnd, fotos);
 }
 
 // Partida livre: as fotos do tema embaralhadas, sem repetir até dar a volta.

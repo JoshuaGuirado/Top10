@@ -16,7 +16,7 @@
   };
   // Jogos do kit (gamezi-kit.js): as mesmas tabelas com o nome de cada um.
   const KIT = ["emojizi", "contazi", "memorizi", "fotozi", "censurazi", "corzi"];
-  Object.assign(PK, { gamezi_ligas: ["codigo"], gamezi_liga_membros: ["liga", "user_id"] });
+  Object.assign(PK, { gamezi_ligas: ["codigo"], gamezi_liga_membros: ["liga", "user_id"], gamezi_progresso: ["user_id", "jogo"] });
   KIT.forEach((j) => Object.assign(PK, { [j + "_salas"]: ["code"], [j + "_sala_jogadores"]: ["sala_code", "user_id"], [j + "_partidas"]: ["id"], [j + "_diario"]: ["dia", "user_id"] }));
 
   const empty = () => Object.fromEntries(Object.keys(PK).map((k) => [k, []]));
@@ -262,6 +262,19 @@
           linhas.forEach((x) => (x.posicao = linhas.findIndex((y) => y.pontos === x.pontos) + 1));
           return { data: linhas, error: null };
         }
+      }
+      // Como gamezi_salvar_progresso do schema.sql: junta os dias (o que já está fica) e o maior de cada número.
+      if (nome === "gamezi_salvar_progresso") {
+        if (!uid) return { data: null, error: { message: "Entre para salvar o progresso." } };
+        let l = db.gamezi_progresso.find((x) => x.user_id === uid && x.jogo === a.p_jogo);
+        const antes = l ? l.updated_at : null;
+        if (!l) db.gamezi_progresso.push((l = { user_id: uid, jogo: a.p_jogo, nick: "", stats: {}, diario: {} }));
+        if (a.p_nick) l.nick = a.p_nick;
+        Object.entries(a.p_stats || {}).forEach(([k, v]) => (l.stats[k] = typeof v === "number" ? Math.max(v, l.stats[k] ?? v) : l.stats[k] ?? v));
+        l.diario = { ...a.p_diario, ...l.diario };
+        l.updated_at = now() + Math.random();
+        save(db);
+        return { data: { antes, agora: l.updated_at }, error: null };
       }
       if (nome === "gamezi_ranking_dia") {
         const sem = 864e5 + 1;
